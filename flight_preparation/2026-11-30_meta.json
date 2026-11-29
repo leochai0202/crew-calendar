@@ -19,8 +19,8 @@
   "generation_attempt": {
     "input_sha256": "2b2a1deedb14e9ebc0055ad01b19e29e1f1c5d09db739e2574cffa255a2fc596",
     "task_fingerprint": "c8f6c30d03345de9ddfbc682fcfebd5f6bd63c4681813025529ec4c831ea8d27",
-    "attempt_count": 1,
-    "dispatched_at_beijing": "2026-11-28T04:12:09.557404+00:00",
-    "state": "DELIVERED"
+    "dispatched_at_beijing": "2026-11-29T16:38:09.581512+08:00",
+    "attempt_count": 2,
+    "state": "AWAITING_PUBLICATION"
   }
 }
