@@ -18,9 +18,9 @@
   },
   "generation_attempt": {
     "input_sha256": "2b2a1deedb14e9ebc0055ad01b19e29e1f1c5d09db739e2574cffa255a2fc596",
-    "task_fingerprint": "e6671c31ffe6e9727bda619cf53104785296231187be025ecca7a7a213e14454",
+    "task_fingerprint": "008a342b2007af38a499866f3e587504cde0e62c82f6a846b0a1bd159ea5ef9b",
+    "dispatched_at_beijing": "2026-11-30T17:46:52.473380+08:00",
     "attempt_count": 1,
-    "dispatched_at_beijing": "2026-11-30T03:42:21.469214+00:00",
-    "state": "DELIVERED"
+    "state": "AWAITING_PUBLICATION"
   }
 }
