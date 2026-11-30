@@ -10,17 +10,17 @@
   "source_copy_status": "SOURCE_COPY_READY",
   "controlled_delivery": {
     "status": "ARCHIVE_VERIFIED",
-    "content_sha256": "99d633c5f66abfdc1fea4743decdbbff5a19b58327466778b288c76e692ef60e",
+    "content_sha256": "fc909e0fdc5ab89dd27230514d60156112df82a04c1e709b555abb7f0e625aa4",
     "input_identity": "893eef94d10cc2b69b2119f8a375a81f1456426c0fa00a70b40a6289440a1755",
-    "accepted_at": "2026-11-29T16:20:03.325728+00:00",
+    "accepted_at": "2026-11-30T10:38:57.185270+00:00",
     "recipient_read_confirmed": false,
     "archive_verified": true
   },
   "generation_attempt": {
     "input_sha256": "2b2a1deedb14e9ebc0055ad01b19e29e1f1c5d09db739e2574cffa255a2fc596",
     "task_fingerprint": "b0adb729d000b54c14f9581744fc59f834b36dc7baa1bd3511d22a07dfc2149e",
-    "dispatched_at_beijing": "2026-11-30T18:36:50.467793+08:00",
-    "attempt_count": 2,
-    "state": "AWAITING_PUBLICATION"
+    "attempt_count": 1,
+    "dispatched_at_beijing": "2026-11-29T03:13:47.550431+00:00",
+    "state": "DELIVERED"
   }
 }
