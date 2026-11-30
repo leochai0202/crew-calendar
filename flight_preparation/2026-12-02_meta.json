@@ -3,24 +3,24 @@
   "target_date": "2026-12-02",
   "status": "SUCCESS",
   "release_status": "SUCCESS",
-  "task_fingerprint": "e6671c31ffe6e9727bda619cf53104785296231187be025ecca7a7a213e14454",
+  "task_fingerprint": "008a342b2007af38a499866f3e587504cde0e62c82f6a846b0a1bd159ea5ef9b",
   "generation_inputs": {
     "sha256": "2b2a1deedb14e9ebc0055ad01b19e29e1f1c5d09db739e2574cffa255a2fc596"
   },
   "source_copy_status": "SOURCE_COPY_READY",
   "controlled_delivery": {
     "status": "ARCHIVE_VERIFIED",
-    "content_sha256": "25206a7fc533a0653998d281fe8881d531da5c60b210150342582b575848a19f",
-    "input_identity": "22e5a14a4c5902825eafc1961203cdb14725b6fb9cde8b695e90d98645989919",
-    "accepted_at": "2026-11-30T03:42:16.505713+00:00",
+    "content_sha256": "2fb6459b715ed4dca9979fb915b177b61817b82ae6d6ea3d538a7b0e56ce5906",
+    "input_identity": "3de55be99e4f1623fb37f560f8e2dc66baa43c575731033d1019f54f8ca203e0",
+    "accepted_at": "2026-11-30T09:48:53.614351+00:00",
     "recipient_read_confirmed": false,
     "archive_verified": true
   },
   "generation_attempt": {
     "input_sha256": "2b2a1deedb14e9ebc0055ad01b19e29e1f1c5d09db739e2574cffa255a2fc596",
     "task_fingerprint": "008a342b2007af38a499866f3e587504cde0e62c82f6a846b0a1bd159ea5ef9b",
-    "dispatched_at_beijing": "2026-11-30T17:46:52.473380+08:00",
     "attempt_count": 1,
-    "state": "AWAITING_PUBLICATION"
+    "dispatched_at_beijing": "2026-11-30T09:48:59.578560+00:00",
+    "state": "DELIVERED"
   }
 }
