@@ -3933,7 +3933,7 @@ UID:0d8901c865919141e6dafb2d30a04d99@crew-calendar
 SUMMARY:✈️ 9C6601 兰州中川→杭州萧山
 DTSTART;TZID=Asia/Shanghai:20261201T090500
 DTEND;TZID=Asia/Shanghai:20261201T120500
-DESCRIPTION:12月01日 周二\n类型：航班\n航班：9C6601\n航线：兰州中川 → 杭州萧山\n地点：兰州中川\n签到：07:15｜兰州中川\n任务：09:05 - 12:05\n机型：A320｜注册号：B32F7\n\n人员名单：\n• 张建\n• 文胡\n• 文杰\n• 段洋硕\n• 刘洋2(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月01日 周二\n类型：航班\n航班：9C6601\n航线：兰州中川 → 杭州萧山\n地点：兰州中川\n签到：07:15｜兰州中川\n任务：09:05 - 12:05\n机型：A320｜注册号：B32F7\n\n人员名单：\n• 张建\n• 文胡\n• 文杰\n• 段洋硕\n• 刘洋2(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:c88e807949051b2321f154431a59c8e3
 LOCATION:兰州中川
 BEGIN:VALARM
@@ -3947,7 +3947,7 @@ UID:84c119684dae009fa68e9b1c68b2a8f0@crew-calendar
 SUMMARY:✈️ 9C6602 杭州萧山→兰州中川
 DTSTART;TZID=Asia/Shanghai:20261201T131000
 DTEND;TZID=Asia/Shanghai:20261201T163000
-DESCRIPTION:12月01日 周二\n类型：航班\n航班：9C6602\n航线：杭州萧山 → 兰州中川\n地点：杭州萧山\n签到：11:35｜杭州萧山\n任务：13:10 - 16:30\n机型：A320｜注册号：B32F7\n\n人员名单：\n• 张建\n• 文胡\n• 文杰\n• 段洋硕\n• 刘洋2(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月01日 周二\n类型：航班\n航班：9C6602\n航线：杭州萧山 → 兰州中川\n地点：杭州萧山\n签到：11:35｜杭州萧山\n任务：13:10 - 16:30\n机型：A320｜注册号：B32F7\n\n人员名单：\n• 张建\n• 文胡\n• 文杰\n• 段洋硕\n• 刘洋2(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:25771f7921c4513f35588ca6505a5782
 LOCATION:杭州萧山
 BEGIN:VALARM
@@ -3961,7 +3961,7 @@ UID:66b3af722ea2c1bcbba298651f6c80f6@crew-calendar
 SUMMARY:✈️ 9C7679Y 兰州中川→和田昆冈
 DTSTART;TZID=Asia/Shanghai:20261202T111500
 DTEND;TZID=Asia/Shanghai:20261202T151000
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7679Y\n航线：兰州中川 → 和田昆冈\n地点：兰州中川\n签到：09:25｜兰州中川\n任务：11:15 - 15:10\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7679Y\n航线：兰州中川 → 和田昆冈\n地点：兰州中川\n签到：09:25｜兰州中川\n任务：11:15 - 15:10\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:0092253abbb489032cce41ff6a75cc4b
 LOCATION:兰州中川
 BEGIN:VALARM
@@ -3975,7 +3975,7 @@ UID:f56acb5d7bca971b9557b38defc5c8a4@crew-calendar
 SUMMARY:✈️ 9C7680X 和田昆冈→兰州中川
 DTSTART;TZID=Asia/Shanghai:20261202T155500
 DTEND;TZID=Asia/Shanghai:20261202T193500
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7680X\n航线：和田昆冈 → 兰州中川\n地点：和田昆冈\n签到：14:05｜和田昆冈\n任务：15:55 - 19:35\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7680X\n航线：和田昆冈 → 兰州中川\n地点：和田昆冈\n签到：14:05｜和田昆冈\n任务：15:55 - 19:35\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:b6c6da2fa3c9142e4d9a255ee88a3847
 LOCATION:和田昆冈
 BEGIN:VALARM
@@ -3989,7 +3989,7 @@ UID:a853027382c98e3d0324b96075f3cdd2@crew-calendar
 SUMMARY:✈️ 9C7142Y 兰州中川→上海浦东(+1)
 DTSTART;TZID=Asia/Shanghai:20261202T223000
 DTEND;TZID=Asia/Shanghai:20261203T013500
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:e277373de48d1142b0a039d38f4d2fe9
 LOCATION:兰州中川
 BEGIN:VALARM
@@ -4003,7 +4003,7 @@ UID:4506b17f817eaf4c0ca5dbeca5fe6a03@crew-calendar
 SUMMARY:✈️ 9C7755 上海虹桥→太原武宿
 DTSTART;TZID=Asia/Shanghai:20261205T092500
 DTEND;TZID=Asia/Shanghai:20261205T120000
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C7755\n航线：上海虹桥 → 太原武宿\n地点：上海虹桥\n签到：07:40｜上海虹桥\n任务：09:25 - 12:00\n机型：A320｜注册号：B6851\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C7755\n航线：上海虹桥 → 太原武宿\n地点：上海虹桥\n签到：07:40｜上海虹桥\n任务：09:25 - 12:00\n机型：A320｜注册号：B6851\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:96ae6457b8ce20810b93cfe7c2a87fd6
 LOCATION:上海虹桥
 BEGIN:VALARM
@@ -4017,7 +4017,7 @@ UID:11714ca647b6892b3144a2c35cb3ffc8@crew-calendar
 SUMMARY:✈️ 9C8734 太原武宿→上海浦东
 DTSTART;TZID=Asia/Shanghai:20261205T130000
 DTEND;TZID=Asia/Shanghai:20261205T151500
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8734\n航线：太原武宿 → 上海浦东\n地点：太原武宿\n签到：11:25｜太原武宿\n任务：13:00 - 15:15\n机型：A320｜注册号：B6851\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8734\n航线：太原武宿 → 上海浦东\n地点：太原武宿\n签到：11:25｜太原武宿\n任务：13:00 - 15:15\n机型：A320｜注册号：B6851\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:5006d209e30289e53ee8a4993937b3f0
 LOCATION:太原武宿
 BEGIN:VALARM
@@ -4031,7 +4031,7 @@ UID:b1198cefe55a3769912f915e5438767c@crew-calendar
 SUMMARY:✈️ 9C8843 上海浦东→大连周水子
 DTSTART;TZID=Asia/Shanghai:20261205T202000
 DTEND;TZID=Asia/Shanghai:20261205T222000
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8843\n航线：上海浦东 → 大连周水子\n地点：上海浦东\n签到：18:30｜上海浦东\n任务：20:20 - 22:20\n机型：A320｜注册号：B8327\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 钟原(P\,B)\n\n版本：2026-12-01 04:16
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8843\n航线：上海浦东 → 大连周水子\n地点：上海浦东\n签到：18:30｜上海浦东\n任务：20:20 - 22:20\n机型：A320｜注册号：B8327\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 钟原(P\,B)\n\n版本：2026-12-01 11:59
 X-CONTENT-SIGNATURE:5742b36e790818d2a69aefbde88fd3a9
 LOCATION:上海浦东
 BEGIN:VALARM
