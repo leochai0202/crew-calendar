@@ -3961,7 +3961,7 @@ UID:66b3af722ea2c1bcbba298651f6c80f6@crew-calendar
 SUMMARY:✈️ 9C7679Y 兰州中川→和田昆冈
 DTSTART;TZID=Asia/Shanghai:20261202T111500
 DTEND;TZID=Asia/Shanghai:20261202T151000
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7679Y\n航线：兰州中川 → 和田昆冈\n地点：兰州中川\n签到：09:25｜兰州中川\n任务：11:15 - 15:10\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7679Y\n航线：兰州中川 → 和田昆冈\n地点：兰州中川\n签到：09:25｜兰州中川\n任务：11:15 - 15:10\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:0092253abbb489032cce41ff6a75cc4b
 LOCATION:兰州中川
 BEGIN:VALARM
@@ -3975,7 +3975,7 @@ UID:f56acb5d7bca971b9557b38defc5c8a4@crew-calendar
 SUMMARY:✈️ 9C7680X 和田昆冈→兰州中川
 DTSTART;TZID=Asia/Shanghai:20261202T155500
 DTEND;TZID=Asia/Shanghai:20261202T193500
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7680X\n航线：和田昆冈 → 兰州中川\n地点：和田昆冈\n签到：14:05｜和田昆冈\n任务：15:55 - 19:35\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7680X\n航线：和田昆冈 → 兰州中川\n地点：和田昆冈\n签到：14:05｜和田昆冈\n任务：15:55 - 19:35\n机型：A320｜注册号：B306Z\n\n人员名单：\n• 张建文\n• 秦胜\n• 段洋硕\n• 翟乐乐(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:b6c6da2fa3c9142e4d9a255ee88a3847
 LOCATION:和田昆冈
 BEGIN:VALARM
@@ -3989,7 +3989,7 @@ UID:a853027382c98e3d0324b96075f3cdd2@crew-calendar
 SUMMARY:✈️ 9C7142Y 兰州中川→上海浦东(+1)
 DTSTART;TZID=Asia/Shanghai:20261202T223000
 DTEND;TZID=Asia/Shanghai:20261203T013500
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:e277373de48d1142b0a039d38f4d2fe9
 LOCATION:兰州中川
 BEGIN:VALARM
@@ -4003,7 +4003,7 @@ UID:bc13425a50ee41b3d0c339311dad1ca3@crew-calendar
 SUMMARY:✈️ 9C7755 上海虹桥→太原武宿
 DTSTART;TZID=Asia/Shanghai:20261205T092500
 DTEND;TZID=Asia/Shanghai:20261205T120000
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C7755\n航线：上海虹桥 → 太原武宿\n地点：上海虹桥\n签到：07:40｜上海虹桥\n任务：09:25 - 12:00\n机型：A320｜注册号：B30AD\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C7755\n航线：上海虹桥 → 太原武宿\n地点：上海虹桥\n签到：07:40｜上海虹桥\n任务：09:25 - 12:00\n机型：A320｜注册号：B30AD\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:0b05e7943d8c098016debd553e73149e
 LOCATION:上海虹桥
 BEGIN:VALARM
@@ -4017,7 +4017,7 @@ UID:223705357084ec0ca9689cd88b93453f@crew-calendar
 SUMMARY:✈️ 9C8734 太原武宿→上海浦东
 DTSTART;TZID=Asia/Shanghai:20261205T130000
 DTEND;TZID=Asia/Shanghai:20261205T151500
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8734\n航线：太原武宿 → 上海浦东\n地点：太原武宿\n签到：11:25｜太原武宿\n任务：13:00 - 15:15\n机型：A320｜注册号：B30AD\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8734\n航线：太原武宿 → 上海浦东\n地点：太原武宿\n签到：11:25｜太原武宿\n任务：13:00 - 15:15\n机型：A320｜注册号：B30AD\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 李文文(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:479916e003f4aca7ededf6ee628eeaf7
 LOCATION:太原武宿
 BEGIN:VALARM
@@ -4031,8 +4031,8 @@ UID:cc7a03b4fa799ba9e3bf35507f3ecfc9@crew-calendar
 SUMMARY:✈️ 9C8843 上海浦东→大连周水子
 DTSTART;TZID=Asia/Shanghai:20261205T202000
 DTEND;TZID=Asia/Shanghai:20261205T222000
-DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8843\n航线：上海浦东 → 大连周水子\n地点：上海浦东\n签到：18:30｜上海浦东\n任务：20:20 - 22:20\n机型：A320｜注册号：B8590\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 钟原(P\,B)\n\n版本：2026-12-02 01:17
-X-CONTENT-SIGNATURE:61099ee266b5dcb04c8432e1fa257b99
+DESCRIPTION:12月05日 周六\n类型：航班\n航班：9C8843\n航线：上海浦东 → 大连周水子\n地点：上海浦东\n签到：18:30｜上海浦东\n任务：20:20 - 22:20\n机型：A320｜注册号：B8590\n\n人员名单：\n• 卢亮(T2\,R)\n• 吕周勇(R)\n• 段洋硕\n• 钟原(P\,B)\n• 崔玉鹤\n\n版本：2026-12-02 12:27
+X-CONTENT-SIGNATURE:b733ed641a8fb3f66674a06a6ea21f8a
 LOCATION:上海浦东
 BEGIN:VALARM
 TRIGGER:-PT90M
@@ -4045,7 +4045,7 @@ UID:d51a12ebd0df25294093575e4aefa675@crew-calendar
 SUMMARY:✈️ 9C7553X 大连周水子→盐城南洋
 DTSTART;TZID=Asia/Shanghai:20261206T141500
 DTEND;TZID=Asia/Shanghai:20261206T155500
-DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7553X\n航线：大连周水子 → 盐城南洋\n地点：大连周水子\n签到：12:25｜大连周水子\n任务：14:15 - 15:55\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7553X\n航线：大连周水子 → 盐城南洋\n地点：大连周水子\n签到：12:25｜大连周水子\n任务：14:15 - 15:55\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:39a6404217e50db80b40057cf561a38a
 LOCATION:大连周水子
 BEGIN:VALARM
@@ -4059,7 +4059,7 @@ UID:3d48a584f52745d789ebd01154dae941@crew-calendar
 SUMMARY:✈️ 9C7553Y 盐城南洋→福州长乐
 DTSTART;TZID=Asia/Shanghai:20261206T164000
 DTEND;TZID=Asia/Shanghai:20261206T184000
-DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7553Y\n航线：盐城南洋 → 福州长乐\n地点：盐城南洋\n签到：15:05｜盐城南洋\n任务：16:40 - 18:40\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7553Y\n航线：盐城南洋 → 福州长乐\n地点：盐城南洋\n签到：15:05｜盐城南洋\n任务：16:40 - 18:40\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:47dbb323c4435425affaf28c9e2ae3d3
 LOCATION:盐城南洋
 BEGIN:VALARM
@@ -4073,7 +4073,7 @@ UID:08bdf8d1f648f624a73368442067735b@crew-calendar
 SUMMARY:✈️ 9C7554X 福州长乐→盐城南洋
 DTSTART;TZID=Asia/Shanghai:20261206T193000
 DTEND;TZID=Asia/Shanghai:20261206T213000
-DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7554X\n航线：福州长乐 → 盐城南洋\n地点：福州长乐\n签到：17:55｜福州长乐\n任务：19:30 - 21:30\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7554X\n航线：福州长乐 → 盐城南洋\n地点：福州长乐\n签到：17:55｜福州长乐\n任务：19:30 - 21:30\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:18c12fb706c611864e4253bf39d9f01f
 LOCATION:福州长乐
 BEGIN:VALARM
@@ -4087,7 +4087,7 @@ UID:477813ed63be670f7635b3dbb7f022a7@crew-calendar
 SUMMARY:✈️ 9C7554Y 盐城南洋→大连周水子
 DTSTART;TZID=Asia/Shanghai:20261206T221500
 DTEND;TZID=Asia/Shanghai:20261206T235000
-DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7554Y\n航线：盐城南洋 → 大连周水子\n地点：盐城南洋\n签到：20:40｜盐城南洋\n任务：22:15 - 23:50\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 01:17
+DESCRIPTION:12月06日 周日\n类型：航班\n航班：9C7554Y\n航线：盐城南洋 → 大连周水子\n地点：盐城南洋\n签到：20:40｜盐城南洋\n任务：22:15 - 23:50\n机型：A320｜注册号：B6863\n\n人员名单：\n• 卢亮(T2\,R)\n• 郑彦杰(R)\n• 段洋硕\n• 贾志达(B)\n\n版本：2026-12-02 12:27
 X-CONTENT-SIGNATURE:f69bffd4fa2727abd81bff4cb7477e1e
 LOCATION:盐城南洋
 BEGIN:VALARM
