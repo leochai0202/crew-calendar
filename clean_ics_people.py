@@ -182,74 +182,20 @@ def split_or_fix_person_token(token: str) -> list[str]:
     if not token:
         return []
 
-    # Preserve foreign names even when concatenated with Chinese names.
-    matches = list(LATIN_TAGGED_PERSON_RE.finditer(token))
-    if matches:
-        out = [norm(m.group(0)) for m in matches]
-        chars = list(token)
-        for m in matches:
-            for idx in range(m.start(), m.end()):
-                chars[idx] = " "
-        remaining = norm("".join(chars))
-        if remaining:
-            chunks = [c for c in re.split(r"[\s、，,;；/]+", remaining) if c]
-            for chunk in chunks:
-                out.extend(split_or_fix_person_token(chunk))
-        return out
-
-    # A standalone foreign name without a role tag is also valid.
-    if re.fullmatch(LATIN_NAME, token):
-        return [token]
-
-    if token.startswith("待调整"):
-        rest = token[len("待调整"):].strip()
-        if rest in KNOWN_NAME_FRAGMENTS or rest == KNOWN_FULL_NAME:
-            return [KNOWN_FULL_NAME]
-        return []
-
     b = base_name(token)
     if b == KNOWN_FULL_NAME:
         return [KNOWN_FULL_NAME]
-    if b in KNOWN_NAME_FRAGMENTS:
-        return [KNOWN_FULL_NAME]
-
-    if token.startswith(KNOWN_FULL_NAME) and token != KNOWN_FULL_NAME:
-        rest = token[len(KNOWN_FULL_NAME):].strip()
-        out = [KNOWN_FULL_NAME]
-        if rest and looks_like_person_token(rest):
-            out.append(rest)
-        return out
-
-    for frag in sorted(KNOWN_NAME_FRAGMENTS, key=len, reverse=True):
-        if token.startswith(frag) and len(token) > len(frag):
-            rest = token[len(frag):].strip()
-            rest_base = base_name(rest)
-            if rest and rest_base not in KNOWN_NAME_FRAGMENTS and len(rest_base) >= 2 and looks_like_person_token(rest):
-                return [rest]
-
-    if KNOWN_FULL_NAME in token and token != KNOWN_FULL_NAME:
-        left, right = token.split(KNOWN_FULL_NAME, 1)
-        out = []
-        if left and looks_like_person_token(left):
-            out.append(left)
-        out.append(KNOWN_FULL_NAME)
-        if right and looks_like_person_token(right):
-            out.append(right)
-        return out
-
-    if looks_like_person_token(token):
-        return [token]
-
-    return []
+    # Extraction already owns reliable boundaries. Unknown/long spans are valid
+    # source text, not disposable failures; never reorder Latin names to the front
+    # or invent a full name from a fragment during secondary cleaning.
+    return [token]
 
 
 def should_drop_person(token: str) -> bool:
     b = base_name(token)
     if not b:
         return True
-    if b in KNOWN_NAME_FRAGMENTS:
-        return True
-    if b.startswith("待调整"):
+    if b == "待调整":
         return True
     if b in {"A319", "A320", "A321", "航班动态"}:
         return True
