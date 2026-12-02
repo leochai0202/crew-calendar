@@ -8,10 +8,6 @@ on:
     - cron: '7 1 * * *'
     - cron: '17 7 * * *'
     - cron: '27 13 * * *'
-    # 仅检查航前准备：北京时间 06:37 / 18:37（D+2）、09:43（D+1）
-    - cron: '37 22 * * *'
-    - cron: '37 10 * * *'
-    - cron: '43 1 * * *'
 
 concurrency:
   group: crew-calendar
@@ -165,7 +161,6 @@ jobs:
           $ErrorActionPreference = "Stop"
           $eventName = "${{ github.event_name }}"
           $scheduledCron = "${{ github.event.schedule }}"
-          $actualStartUtc = [DateTimeOffset]::UtcNow.ToString("o")
           $calendarCrons = @(
             "7 1 * * *",
             "17 7 * * *",
@@ -175,17 +170,6 @@ jobs:
           if ($eventName -eq "workflow_dispatch" -or $scheduledCron -in $calendarCrons) {
             $mode = "CALENDAR_UPDATE"
             $runScraper = "true"
-            $daysAhead = "1"
-          }
-          elseif ($scheduledCron -eq "43 1 * * *") {
-            $mode = "D1_PREP_GUARD"
-            $runScraper = "false"
-            $daysAhead = "1"
-          }
-          elseif ($scheduledCron -in @("37 22 * * *", "37 10 * * *")) {
-            $mode = "D2_PREP_INITIAL"
-            $runScraper = "false"
-            $daysAhead = "2"
           }
           else {
             throw "Unsupported schedule trigger"
@@ -194,8 +178,6 @@ jobs:
           Write-Host "SCHEDULE_MODE=$mode"
           "mode=$mode" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "run_scraper=$runScraper" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "days_ahead=$daysAhead" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "actual_start_utc=$actualStartUtc" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Run scraper
         id: scraper
@@ -293,109 +275,6 @@ jobs:
             "--status-prefix", "ICS_API",
             "--files"
           ) + $candidateFiles
-          python @publisherArgs
-          exit $LASTEXITCODE
-
-      - name: Check standalone flight preparation slot
-        id: flight_prep_check
-        if: ${{ steps.schedule_mode.outputs.run_scraper == 'false' }}
-        env:
-          FLIGHT_PREP_PRIVATE_MAIL_APPROVED: ${{ vars.FLIGHT_PREP_PRIVATE_MAIL_APPROVED }}
-          GMAIL_SMTP_USER: ${{ secrets.GMAIL_SMTP_USER }}
-          GMAIL_SMTP_APP_PASSWORD: ${{ secrets.GMAIL_SMTP_APP_PASSWORD }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          python scripts/check_flight_prep_schedule.py `
-            --repo $env:GITHUB_WORKSPACE `
-            --days-ahead "${{ steps.schedule_mode.outputs.days_ahead }}" `
-            --scheduled-cron "${{ github.event.schedule }}" `
-            --actual-start-utc "${{ steps.schedule_mode.outputs.actual_start_utc }}" `
-            --github-output $env:GITHUB_OUTPUT `
-            --dispatch
-          exit $LASTEXITCODE
-
-      - name: Check existing D+1 flight preparation after calendar update
-        id: calendar_d1_prep_check
-        if: >-
-          ${{ steps.schedule_mode.outputs.run_scraper == 'true' &&
-              steps.scraper.outcome == 'success' &&
-              steps.scraper.outputs.auth_status == 'AUTHENTICATED' &&
-              steps.ics_publish.outcome == 'success' }}
-        env:
-          FLIGHT_PREP_PRIVATE_MAIL_APPROVED: ${{ vars.FLIGHT_PREP_PRIVATE_MAIL_APPROVED }}
-          GMAIL_SMTP_USER: ${{ secrets.GMAIL_SMTP_USER }}
-          GMAIL_SMTP_APP_PASSWORD: ${{ secrets.GMAIL_SMTP_APP_PASSWORD }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          python scripts/check_flight_prep_schedule.py `
-            --repo $env:GITHUB_WORKSPACE `
-            --days-ahead "1" `
-            --scheduled-cron "${{ github.event.schedule }}" `
-            --actual-start-utc "${{ steps.schedule_mode.outputs.actual_start_utc }}" `
-            --existing-only `
-            --github-output $env:GITHUB_OUTPUT `
-            --dispatch
-          exit $LASTEXITCODE
-
-      - name: Check existing D+2 flight preparation after calendar update
-        id: calendar_d2_prep_check
-        if: >-
-          ${{ steps.schedule_mode.outputs.run_scraper == 'true' &&
-              steps.scraper.outcome == 'success' &&
-              steps.scraper.outputs.auth_status == 'AUTHENTICATED' &&
-              steps.ics_publish.outcome == 'success' }}
-        env:
-          FLIGHT_PREP_PRIVATE_MAIL_APPROVED: ${{ vars.FLIGHT_PREP_PRIVATE_MAIL_APPROVED }}
-          GMAIL_SMTP_USER: ${{ secrets.GMAIL_SMTP_USER }}
-          GMAIL_SMTP_APP_PASSWORD: ${{ secrets.GMAIL_SMTP_APP_PASSWORD }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          python scripts/check_flight_prep_schedule.py `
-            --repo $env:GITHUB_WORKSPACE `
-            --days-ahead "2" `
-            --scheduled-cron "${{ github.event.schedule }}" `
-            --actual-start-utc "${{ steps.schedule_mode.outputs.actual_start_utc }}" `
-            --existing-only `
-            --github-output $env:GITHUB_OUTPUT `
-            --dispatch
-          exit $LASTEXITCODE
-
-      - name: Publish invalidated flight preparation state
-        if: >-
-          ${{ always() &&
-              (steps.flight_prep_check.outputs.state_changed == 'true' ||
-               steps.calendar_d1_prep_check.outputs.state_changed == 'true' ||
-               steps.calendar_d2_prep_check.outputs.state_changed == 'true') }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $PSNativeCommandUseErrorActionPreference = $false
-          $stateFiles = @(
-            "${{ steps.flight_prep_check.outputs.state_files }}",
-            "${{ steps.calendar_d1_prep_check.outputs.state_files }}",
-            "${{ steps.calendar_d2_prep_check.outputs.state_files }}"
-          ) | ForEach-Object { $_.Split(";") } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-            Sort-Object -Unique
-          if ($stateFiles.Count -eq 0) {
-            throw "Flight preparation state change did not provide files"
-          }
-
-          $publisherArgs = @(
-            "github_api_publish.py",
-            "--repository", $env:GITHUB_REPOSITORY,
-            "--branch", "main",
-            "--message", "Invalidate flight preparation with no current task",
-            "--root", $env:GITHUB_WORKSPACE,
-            "--expected-main-sha", "${{ steps.ics_publish.outputs.commit_sha || steps.ics_publish.outputs.base_sha || steps.bootstrap.outputs.bootstrap_main_sha }}",
-            "--status-prefix", "FLIGHT_PREP_STATE_API",
-            "--files"
-          ) + $stateFiles
           python @publisherArgs
           exit $LASTEXITCODE
 

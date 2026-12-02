@@ -260,16 +260,13 @@ def test_workflow_inventory_still_requires_each_original_workflow(tmp_path: Path
         _assert_workflow_inventory(tmp_path)
 
 
-def test_schedule_uses_three_calendar_updates_and_three_prep_checks() -> None:
+def test_schedule_only_keeps_three_calendar_updates() -> None:
     workflow = SCHEDULE.read_text(encoding="utf-8")
 
     for cron in (
         "cron: '7 1 * * *'",
         "cron: '17 7 * * *'",
         "cron: '27 13 * * *'",
-        "cron: '37 22 * * *'",
-        "cron: '37 10 * * *'",
-        "cron: '43 1 * * *'",
     ):
         assert cron in workflow
     for retired in (
@@ -281,18 +278,18 @@ def test_schedule_uses_three_calendar_updates_and_three_prep_checks() -> None:
         "cron: '30 9 * * *'",
         "cron: '30 10 * * *'",
         "cron: '30 11 * * *'",
+        "cron: '37 22 * * *'",
+        "cron: '37 10 * * *'",
+        "cron: '43 1 * * *'",
     ):
         assert retired not in workflow
     assert '"7 1 * * *"' in workflow
     assert '"17 7 * * *"' in workflow
     assert '"27 13 * * *"' in workflow
-    assert '$scheduledCron -eq "43 1 * * *"' in workflow
-    assert '$scheduledCron -in @("37 22 * * *", "37 10 * * *")' in workflow
-    assert '$runScraper = "false"' in workflow
-    assert "if: ${{ steps.schedule_mode.outputs.run_scraper == 'false' }}" in workflow
-    assert workflow.count("--existing-only") == 2
-    assert 'id: calendar_d1_prep_check' in workflow
-    assert 'id: calendar_d2_prep_check' in workflow
+    assert len(re.findall(r"^    - cron:", workflow, re.M)) == 3
+    assert '$runScraper = "false"' not in workflow
+    assert 'D1_PREP_GUARD' not in workflow
+    assert 'D2_PREP_INITIAL' not in workflow
     assert "actions: write" in workflow
     assert (
         "CREW_STORAGE_STATE_B64: "
@@ -348,32 +345,32 @@ def test_schedule_uses_three_calendar_updates_and_three_prep_checks() -> None:
     assert "python crew_calendar_main.py" not in workflow
 
 
-def test_flight_prep_is_dispatch_only_and_run_name_uses_target_date() -> None:
+def test_flight_prep_is_disabled_even_if_manually_reenabled() -> None:
     workflow = FLIGHT_PREP.read_text(encoding="utf-8")
 
     assert "run-name: ${{ inputs.target_date }} 航前准备" in workflow
     assert "workflow_dispatch:" in workflow
     assert "required: true" in workflow
     assert "schedule:" not in workflow
+    jobs = workflow.split("\njobs:\n", 1)[1]
+    assert re.findall(r"^  ([\w-]+):", jobs, re.M) == ["generate"]
+    assert "    if: ${{ false }}\n" in jobs.split("    steps:", 1)[0]
     for old_cron in ("17 10 * * *", "37 16 * * *", "7 1 * * *"):
         assert old_cron not in workflow
 
 
-def test_schedule_dispatches_flight_prep_with_explicit_date() -> None:
+def test_calendar_cannot_dispatch_review_recover_or_mail_flight_prep() -> None:
     workflow = SCHEDULE.read_text(encoding="utf-8")
 
-    assert "scripts/check_flight_prep_schedule.py" in workflow
-    assert '--days-ahead "${{ steps.schedule_mode.outputs.days_ahead }}"' in workflow
-    assert '--scheduled-cron "${{ github.event.schedule }}"' in workflow
-    assert '--actual-start-utc "${{ steps.schedule_mode.outputs.actual_start_utc }}"' in workflow
-    assert "--dispatch" in workflow
-    assert "GITHUB_TOKEN: ${{ github.token }}" in workflow
-    assert "GITHUB_REPOSITORY: ${{ github.repository }}" in workflow
-    assert "Publish invalidated flight preparation state" in workflow
-    assert "steps.flight_prep_check.outputs.state_changed == 'true'" in workflow
-    assert "steps.calendar_d1_prep_check.outputs.state_changed == 'true'" in workflow
-    assert "steps.calendar_d2_prep_check.outputs.state_changed == 'true'" in workflow
-    assert "FLIGHT_PREP_STATE_API" in workflow
+    for forbidden in (
+        'flight_prep', 'flight-prep', 'FLIGHT_PREP', '--dispatch',
+        'D1_PREP', 'D2_PREP', 'Publish invalidated flight preparation state',
+    ):
+        assert forbidden not in workflow
+    # Shared mail credentials remain available only for login-status notification.
+    assert workflow.count('GMAIL_SMTP_USER:') == 1
+    assert workflow.count('GMAIL_SMTP_APP_PASSWORD:') == 1
+    assert 'python crew_auth_notification.py' in workflow
 
 
 def test_schedule_maps_auth_status_and_gates_clean_and_commit() -> None:

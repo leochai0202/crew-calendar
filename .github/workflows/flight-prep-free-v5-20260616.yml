@@ -26,6 +26,9 @@ permissions:
 
 jobs:
   generate:
+    # Permanently disabled at the owner's request. Preserve code and run history.
+    # Restoring this job requires new, explicit owner authorization.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 

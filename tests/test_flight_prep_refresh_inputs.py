@@ -114,9 +114,10 @@ def test_failed_dispatch_does_not_record_a_successful_attempt(tmp_path, monkeypa
     assert checker.evaluate_preparation(repo, TARGET).should_dispatch
 
 
-def test_existing_state_publisher_guards_the_snapshot_against_concurrent_generation():
+def test_retired_scheduler_cannot_publish_flight_preparation_state():
     workflow = (Path(__file__).parents[1] / '.github/workflows/schedule.yml').read_text(encoding='utf-8')
-    state_step = workflow.split('- name: Publish invalidated flight preparation state', 1)[1].split('- name:', 1)[0]
-    assert '"--expected-main-sha", "${{ steps.ics_publish.outputs.commit_sha || steps.ics_publish.outputs.base_sha || steps.bootstrap.outputs.bootstrap_main_sha }}"' in state_step
-    assert '"--status-prefix", "FLIGHT_PREP_STATE_API"' in state_step
-    assert '"github_api_publish.py"' in state_step
+    assert 'Publish invalidated flight preparation state' not in workflow
+    assert 'FLIGHT_PREP_STATE_API' not in workflow
+    assert 'check_flight_prep_schedule.py' not in workflow
+    assert '"--status-prefix", "ICS_API"' in workflow
+    assert '--status-prefix AUTH_STATE_API' in workflow

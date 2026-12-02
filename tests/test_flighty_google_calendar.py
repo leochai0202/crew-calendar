@@ -609,7 +609,7 @@ def test_workflow_is_nonblocking_and_requires_completed_ics_pipeline():
     assert "github_api_publish.py" not in step
     assert "crew_calendar_email_entry.py" not in step
     assert "CREW_STORAGE_STATE" not in step
-    assert workflow.index("calendar_d2_prep_check") < workflow.index("id: flighty_sync")
+    assert workflow.index("id: ics_publish") < workflow.index("id: flighty_sync")
 
 
 @pytest.mark.parametrize("origin,destination,expected_dep,expected_arr,category", [
