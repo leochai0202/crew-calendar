@@ -190,3 +190,7 @@ def test_explicit_training_people_section_does_not_drop_or_split_unfamiliar_name
 @pytest.mark.parametrize('name',['JOHN(R)','José'])
 def test_flight_person_section_preserves_unfamiliar_single_word_name(name):
     assert calendar.extract_people_lines_flight(flight(people=name))==[name]
+
+
+def test_unlabeled_multiword_name_is_not_split_on_its_internal_space():
+    assert calendar.parse_people_line_conservatively('Zoe Smith') == ('split',['Zoe Smith'])

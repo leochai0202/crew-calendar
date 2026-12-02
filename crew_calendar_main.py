@@ -4508,7 +4508,7 @@ def parse_people_line_conservatively(line: str):
     if re.fullmatch(r"\d{2}:\d{2}", line):
         return "skip", []
 
-    if LATIN_PERSON_RE.fullmatch(line) or ZH_TAGGED_NAME_RE.fullmatch(line):
+    if LATIN_PERSON_RE.fullmatch(line) or LATIN_BARE_PERSON_RE.fullmatch(line) or ZH_TAGGED_NAME_RE.fullmatch(line):
         return "split", [line]
 
     if not has_clear_delimiters(line):
@@ -4610,7 +4610,7 @@ def split_compact_people_tokens(text: str) -> list:
     candidates = dfs(0)
     if not candidates:
         surname_split = split_chinese_flight_people_by_surname(text)
-        if surname_split and len(surname_split) > 1:
+        if surname_split and len(surname_split) > 1 and all(n in KNOWN_PEOPLE for n in surname_split):
             return surname_split
         return [text]
 
@@ -4655,7 +4655,7 @@ def split_compact_people_tokens(text: str) -> list:
     # 把整串当作一个四字姓名；此时用姓氏边界结果纠正。
     if len(best) == 1 and re.fullmatch(r"[\u4e00-\u9fff]{4,15}", text):
         surname_split = split_chinese_flight_people_by_surname(text)
-        if surname_split and len(surname_split) > 1:
+        if surname_split and len(surname_split) > 1 and all(n in KNOWN_PEOPLE for n in surname_split):
             return surname_split
 
     # Surname/length scores alone are not evidence of a name boundary.
