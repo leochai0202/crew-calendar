@@ -3583,8 +3583,8 @@ UID:c13da6d3e04c41668f85a0c9fb830e56@crew-calendar
 SUMMARY:🎓 理论课-复训理论课(下半年)
 DTSTART;TZID=Asia/Shanghai:20261108T090000
 DTEND;TZID=Asia/Shanghai:20261108T174500
-DESCRIPTION:11月08日 周日\n类型：训练\n事项：理论课-复训理论课(下半年)\n地点：春秋飞培2号楼教室2\n任务：09:00 - 17:45\n\n人员名单：\n• 段洋硕\n• 魏乐天\n\n版本：2026-11-08 15:12
-X-CONTENT-SIGNATURE:aa66a265ce50aead48b3323c6b9a6210
+DESCRIPTION:11月08日 周日\n类型：训练\n事项：理论课-复训理论课(下半年)\n地点：春秋飞培2号楼教室2\n任务：09:00 - 17:45\n\n人员名单：\n• 白清恒\n• 王刚\n• 郭满成\n• 孙权鹏\n• 耿子山\n• 李贯涵\n• 钟云龙\n• 尚鹏飞\n• 段洋硕\n• 李明亮\n• 史凤春\n• 马克\n• 鲍国际\n• 曾程康\n• 卞云飞\n• 王青松\n• 赵旭\n• 陈默\n• 黄梦宇\n• 李强\n• 张凯\n• 周鑫\n• 申俊杰\n• 陈露\n• 刘星良\n• 魏乐天\n\n版本：2026-11-08 15:12
+X-CONTENT-SIGNATURE:e7ee1722332e837af7af5dc7733d7350
 LOCATION:春秋飞培2号楼教室2
 BEGIN:VALARM
 TRIGGER:-PT90M
@@ -3916,11 +3916,11 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:9a45ced5e98cd3d12bc38b760a909b81@crew-calendar
-SUMMARY:✈️ 9C7141X 上海浦东→兰州中川
+SUMMARY:📍 9C7141X 上海浦东→兰州中川
 DTSTART;TZID=Asia/Shanghai:20261130T101500
 DTEND;TZID=Asia/Shanghai:20261130T135000
-DESCRIPTION:11月30日 周一\n类型：航班\n航班：9C7141X\n航线：上海浦东 → 兰州中川\n地点：上海浦东\n签到：08:25｜上海浦东\n任务：10:15 - 13:50\n机型：A320｜注册号：B30D6\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 刘晶晶(B)\n• 段洋硕\n\n版本：2026-11-30 17:46
-X-CONTENT-SIGNATURE:bbd67e46f0aebaf682a4d0bdca84b19d
+DESCRIPTION:11月30日 周一\n类型：置位\n航班：9C7141X\n航线：上海浦东 → 兰州中川\n地点：上海浦东\n签到：08:25｜上海浦东\n任务：10:15 - 13:50\n机型：A320｜注册号：B30D6\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 刘晶晶(B)\n• 段炼\n• 陆永森\n• 张天慧\n• 张建文\n• 肖胜达\n• 段洋硕\n\n版本：2026-11-30 17:46
+X-CONTENT-SIGNATURE:f953cbf08f4c0d3b5517e95e5142c419
 LOCATION:上海浦东
 BEGIN:VALARM
 TRIGGER:-PT90M
@@ -3986,11 +3986,11 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:a853027382c98e3d0324b96075f3cdd2@crew-calendar
-SUMMARY:✈️ 9C7142Y 兰州中川→上海浦东(+1)
+SUMMARY:📍 9C7142Y 兰州中川→上海浦东(+1)
 DTSTART;TZID=Asia/Shanghai:20261202T223000
 DTEND;TZID=Asia/Shanghai:20261203T013500
-DESCRIPTION:12月02日 周三\n类型：航班\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-02 19:54
-X-CONTENT-SIGNATURE:e277373de48d1142b0a039d38f4d2fe9
+DESCRIPTION:12月02日 周三\n类型：置位\n航班：9C7142Y\n航线：兰州中川 → 上海浦东(+1)\n地点：兰州中川\n签到：20:40｜兰州中川\n任务：22:30 - 01:35\n机型：A320｜注册号：B324G\n\n人员名单：\n• 徐克培(R)\n• 司淏锜(R)\n• 张昕宇\n• 汤慧君(B)\n• 解忱\n• 段洋硕\n• 万于梁\n\n版本：2026-12-02 19:54
+X-CONTENT-SIGNATURE:1fb92efa5720e7c24c19faf7d2542dbc
 LOCATION:兰州中川
 BEGIN:VALARM
 TRIGGER:-PT90M

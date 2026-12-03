@@ -497,7 +497,8 @@ SHORT_ROLE_RE = re.compile(r"\([A-Z]\)")
 ROLE_PAREN_RE = re.compile(r"\([^)]*\)")
 
 
-ROLE_WORDS = {"机长", "副驾驶", "乘务长", "随机人员", "加机组人员", "观察员"}
+ROLE_WORDS = {"机长", "副驾驶", "乘务长", "随机人员", "加机组人员", "观察员",
+              "学员", "教员", "检查员", "参训人员", "人员名单", "人员名单："}
 
 TRAINING_KEYWORDS = [
     "理论课", "模拟机", "训练", "复训", "检查", "熟练", "安保",
@@ -2271,13 +2272,28 @@ def inspect_day_detail_panel(page, header: str) -> dict:
                 const selectedClasses = `${row.className || ""} ${(row.querySelector(".cal-head") || {}).className || ""}`;
 
                 const localCards = Array.from(row.querySelectorAll(".cal-schedule"));
+                const dateMatch = header.match(/(\\d{2})月(\\d{2})日/);
+                const sourceDays = typeof vm !== 'undefined' && Array.isArray(vm.scheduleItems)
+                    ? vm.scheduleItems.filter(d => dateMatch && String(d.dayDate || '').slice(5) === `${dateMatch[1]}-${dateMatch[2]}`) : [];
+                const sourceTasks = sourceDays.length === 1 ? sourceDays[0].items : [];
                 const independentCards = Array.from(document.querySelectorAll(".cal-schedule"))
                     .filter((card) => !row.contains(card))
+                    .filter((card) => !card.closest('.cal_outlist'))
                     .filter(visible)
                     .filter((card) => {
                         if (!expectedFlights.length) return false;
+                        const datedPanel = card.closest('[data-date]');
+                        const panelId = (row.querySelector('[aria-controls]') || {}).getAttribute?.('aria-controls');
+                        const selectedPanel = panelId ? document.getElementById(panelId) : null;
+                        if (!(datedPanel && sourceDays.length === 1 && datedPanel.getAttribute('data-date') === sourceDays[0].dayDate)
+                            && !(selectedPanel && selectedPanel.contains(card))) return false;
                         const text = norm(card.innerText || card.textContent);
-                        return expectedFlights.some((flight) => text.includes(flight));
+                        const flight = (text.match(/9C\\d{3,4}[A-Z]?/) || [])[0];
+                        const times = text.match(/(\\d{2}:\\d{2})\\s*[-~～—–]+\\s*(\\d{2}:\\d{2})/);
+                        return times && sourceTasks.filter(task => task.info && task.info.flight
+                            && task.info.flight.flightno === flight
+                            && String(task.startDate).slice(11,16) === times[1]
+                            && String(task.endDate).slice(11,16) === times[2]).length === 1;
                     });
 
                 const seen = new Set();
@@ -2288,11 +2304,20 @@ def inspect_day_detail_panel(page, header: str) -> dict:
                     if (!text || seen.has(text)) continue;
                     seen.add(text);
                     const hints = collectRouteHints(card);
+                    const peopleNodes = Array.from(card.querySelectorAll('p'))
+                        .filter(p => p.querySelector('.icon-CP004, .icon-CP063, .icon-CP066'))
+                        .flatMap(p => Array.from(p.querySelectorAll('a')).filter(visible))
+                        .map(a => norm(a.innerText || a.textContent)).filter(Boolean);
+                    const sourceKind = card.classList.contains('zw') ? 'positioning'
+                        : card.classList.contains('hb') ? 'flight'
+                        : card.classList.contains('xl') ? 'training' : '';
                     cards.push({
                         text,
                         card_index: cardIndex,
                         route_fields: hints.fields,
-                        dom_leaf_texts: hints.leafTexts
+                        dom_leaf_texts: hints.leafTexts,
+                        people_nodes: peopleNodes,
+                        source_kind: sourceKind
                     });
                 }
 
@@ -2316,6 +2341,7 @@ def inspect_day_detail_panel(page, header: str) -> dict:
                     row_class: String(row.className || ""),
                     selected_class_hint: /(?:active|selected|current|open|expand)/i.test(selectedClasses),
                     expected_flights: expectedFlights,
+                    source_tasks: sourceTasks,
                     cards
                 };
             }
@@ -2348,6 +2374,76 @@ def inspect_day_detail_panel(page, header: str) -> dict:
     return result
 
 
+def bind_card_task_source(card: dict, tasks: list, header: str) -> dict:
+    """Bind only a unique same-date, same-flight/time source record; never by ordinal."""
+    card = dict(card)
+    if 'people_nodes' in card:
+        card['people_nodes'] = [n for n in card['people_nodes'] if normalize_text(n).rstrip('：:') not in ROLE_WORDS]
+    text = card.get('text', '')
+    flight_no = extract_flight_no(text)
+    start, end = extract_start_end_time(text)
+    date_match = re.search(r'(\d{2})月(\d{2})日', header)
+    matches = []
+    for task in tasks:
+        if not isinstance(task, dict) or not date_match:
+            continue
+        source_start, source_end = task.get('startDate', ''), task.get('endDate', '')
+        if source_start[5:10] != f'{date_match[1]}-{date_match[2]}':
+            continue
+        info = task.get('info') or {}
+        source_flight = info.get('flight') or {}
+        if source_flight.get('flightno', '') != flight_no:
+            continue
+        if (source_start[11:16], source_end[11:16]) != (start, end) or not start or not end:
+            continue
+        matches.append(task)
+    if len(matches) != 1:
+        return card
+    task = matches[0]
+    kinds = {'航班':'flight', '置位':'positioning', '摆渡':'ferry', '训练':'training',
+             '停飞':'stop', '考勤':'attendance', '待命':'standby'}
+    if task.get('typeName') in kinds:
+        card['source_kind'] = kinds[task['typeName']]
+    info = task.get('info') or {}
+    source_flight = info.get('flight')
+    groups = ('flyers', 'stewards', 'follows') if source_flight is not None else ('trainees', 'teachers', 'inspectors')
+    container = source_flight if source_flight is not None else info
+    if not any(k in container for k in groups):
+        return card
+    people = []
+    nodes = card.get('people_nodes') or []
+    for group in groups:
+        records = container.get(group) or []
+        if isinstance(records, dict):
+            records = records.values()
+        for person in records:
+            if not isinstance(person, dict):
+                continue
+            name = normalize_text(person.get('userName') or person.get('empname') or '')
+            if not name:
+                continue
+            # Preserve the page's original radio/other tags without inferring rank.
+            tagged = [node for node in nodes if normalize_text(ROLE_PAREN_RE.sub('', node)) == name]
+            people.append(tagged[0] if len(tagged) == 1 else name)
+    bases = lambda values: [normalize_text(ROLE_PAREN_RE.sub('', n)) for n in values]
+    if all(name in bases(nodes) for name in bases(people)):
+        # Independent same-card nodes retain both source order and original tags,
+        # including additional people omitted from a partial JSON group.
+        people = list(nodes)
+    else:
+        people.extend(node for node in nodes if normalize_text(ROLE_PAREN_RE.sub('', node)) not in bases(people))
+    if people:
+        card['source_people'] = people
+    return card
+
+
+def card_people(card: dict, fallback: list) -> list:
+    for key in ('source_people', 'people_nodes'):
+        if card.get(key):
+            return list(dict.fromkeys(normalize_person_display_token(p) for p in card[key] if normalize_text(p)))
+    return fallback
+
+
 def get_selected_day_detail_cards(page, header: str) -> list:
     snapshot = inspect_day_detail_panel(page, header)
     cards = []
@@ -2355,10 +2451,10 @@ def get_selected_day_detail_cards(page, header: str) -> list:
         text = normalize_text(card.get("text", "")) if isinstance(card, dict) else ""
         if text:
             normalized_card = {"text": text}
-            for key in ("route_fields", "dom_leaf_texts", "card_index"):
+            for key in ("route_fields", "dom_leaf_texts", "card_index", "source_kind", "people_nodes"):
                 if card.get(key) not in (None, [], ""):
                     normalized_card[key] = card.get(key)
-            cards.append(normalized_card)
+            cards.append(bind_card_task_source(normalized_card, snapshot.get('source_tasks') or [], header))
     return cards
 
 
@@ -3233,8 +3329,19 @@ def expand_day_get_real_detail(page, header: str, next_header=None, fallback_tex
     return click_sent, opened_block, opened_cards, opened_real_detail
 
 
-def classify_card_kind(card_text: str, day_header: str = "") -> str:
+def classify_card_kind(card_text: str, day_header: str = "", source_kind: str = "") -> str:
+    if source_kind in {'flight', 'positioning', 'ferry', 'training', 'stop', 'attendance', 'standby'}:
+        return source_kind
     text = normalize_text(card_text)
+    # Narrative remarks, people and aircraft details are not a task-type label.
+    lines = []
+    for line in text.splitlines():
+        line = normalize_text(line)
+        if line in ROLE_WORDS or FLIGHT_NO_RE.fullmatch(line):
+            break
+        if not re.match(r'^(?:备注|说明)\s*[:：]', line):
+            lines.append(line)
+    text = '\n'.join(lines)
 
     if has_any_keyword(text, POSITIONING_KEYWORDS):
         return "positioning"
@@ -3254,15 +3361,7 @@ def classify_card_kind(card_text: str, day_header: str = "") -> str:
     if has_any_keyword(text, STANDBY_KEYWORDS):
         return "standby"
 
-    flight_no = FLIGHT_NO_RE.search(text)
-
-    has_flight_structure = (
-        "航班动态" in text
-        or bool(REG_AND_MODEL_RE.search(text))
-        or len(ICAO_RE.findall(text)) >= 2
-    )
-
-    if flight_no and has_flight_structure:
+    if re.search(r'(?:^|\n)(?:任务类型[:：]\s*)?航班(?:\s|$)', text):
         return "flight"
 
     return "generic"
@@ -3986,7 +4085,7 @@ def is_non_person_name_noise(token: str) -> bool:
     if MODEL_ONLY_RE.fullmatch(plain):
         return True
 
-    if ICAO_RE.fullmatch(plain):
+    if ICAO_RE.fullmatch(plain) and plain in AIRPORT_ICAO_TO_CN and not ROLE_PAREN_RE.search(token):
         return True
 
     if TIME_RANGE_RE.search(plain) or re.fullmatch(r"\d{2}:\d{2}", plain):
@@ -4409,21 +4508,16 @@ def parse_people_line_conservatively(line: str):
     if re.fullmatch(r"\d{2}:\d{2}", line):
         return "skip", []
 
-    if LATIN_PERSON_RE.fullmatch(line) or ZH_TAGGED_NAME_RE.fullmatch(line):
+    if LATIN_PERSON_RE.fullmatch(line) or LATIN_BARE_PERSON_RE.fullmatch(line) or ZH_TAGGED_NAME_RE.fullmatch(line):
         return "split", [line]
 
     if not has_clear_delimiters(line):
-        if re.fullmatch(r"[\u4e00-\u9fff]{4,15}", line):
-            surname_split = split_chinese_flight_people_by_surname(line)
-            if surname_split and len(surname_split) > 1:
-                return "split", surname_split
-
         if re.fullmatch(r"[\u4e00-\u9fff]{2,4}(?:\([A-Z]\))?", line):
             if contains_suspicious_half_name(line):
                 return "keep", [line]
             return "split", [line]
 
-        if re.fullmatch(r"[\u4e00-\u9fff()A-Z]{4,200}", line):
+        if re.fullmatch(r"[\u4e00-\u9fff()A-Za-z0-9'’ .-]+", line):
             return "keep", [line]
 
         return "skip", []
@@ -4433,7 +4527,7 @@ def parse_people_line_conservatively(line: str):
     if not parts:
         return "skip", []
 
-    valid = [p for p in parts if looks_like_person_token(p) and not contains_suspicious_half_name(p)]
+    valid = [p for p in parts if not is_non_person_name_noise(p)]
 
     if not valid:
         return "skip", []
@@ -4516,7 +4610,7 @@ def split_compact_people_tokens(text: str) -> list:
     candidates = dfs(0)
     if not candidates:
         surname_split = split_chinese_flight_people_by_surname(text)
-        if surname_split and len(surname_split) > 1:
+        if surname_split and len(surname_split) > 1 and all(n in KNOWN_PEOPLE for n in surname_split):
             return surname_split
         return [text]
 
@@ -4561,10 +4655,11 @@ def split_compact_people_tokens(text: str) -> list:
     # 把整串当作一个四字姓名；此时用姓氏边界结果纠正。
     if len(best) == 1 and re.fullmatch(r"[\u4e00-\u9fff]{4,15}", text):
         surname_split = split_chinese_flight_people_by_surname(text)
-        if surname_split and len(surname_split) > 1:
+        if surname_split and len(surname_split) > 1 and all(n in KNOWN_PEOPLE for n in surname_split):
             return surname_split
 
-    return best
+    # Surname/length scores alone are not evidence of a name boundary.
+    return best if all(re.sub(r'[0-9A-Za-z]$', '', n) in KNOWN_PEOPLE for n in best) else [text]
 
 
 def parse_compact_people_with_roles(line: str) -> list:
@@ -4627,12 +4722,13 @@ def parse_people_line_flight(line: str) -> list:
             p = normalize_text(p)
             if not p or is_bad_title_text(p):
                 continue
-            if looks_like_person_token(p) or LATIN_BARE_PERSON_RE.fullmatch(p):
+            if not is_non_person_name_noise(p):
                 valid.append(p)
 
         return normalize_people_output(valid)
 
-    return normalize_people_output(parse_compact_people_with_roles(line))
+    parsed = parse_compact_people_with_roles(line)
+    return normalize_people_output(parsed or ([line] if not is_non_person_name_noise(line) else []))
 
 
 def parse_mixed_people_line_flight(line: str) -> list:
@@ -4796,8 +4892,21 @@ def extract_people_lines_generic(lines: list, consumed_idx: set, title_text: str
     location = normalize_text(location)
 
     tail_candidates = []
+    explicit_people_idx = set()
+    # Explicit person sections can precede remarks; don't inspect only the tail.
+    in_people = False
+    for idx, raw in enumerate(lines):
+        line = normalize_text(raw)
+        if line.rstrip('：:') in ROLE_WORDS:
+            in_people = True
+            continue
+        if in_people and (idx in consumed_idx or re.match(r'^(?:备注|说明|地点|任务|类型)\s*[:：]', line)):
+            in_people = False
+        if in_people and line and not is_non_person_name_noise(line):
+            tail_candidates.append((idx, line))
+            explicit_people_idx.add(idx)
 
-    for idx in range(len(lines) - 1, -1, -1):
+    for idx in (range(len(lines) - 1, -1, -1) if not tail_candidates else []):
         if idx in consumed_idx:
             continue
 
@@ -4812,10 +4921,14 @@ def extract_people_lines_generic(lines: list, consumed_idx: set, title_text: str
             if tail_candidates:
                 break
 
-    tail_candidates.reverse()
+    tail_candidates.sort(key=lambda entry: entry[0])
     consumed_people_idx = set()
 
     for idx, line in tail_candidates:
+        if idx in explicit_people_idx:
+            people.extend(parse_mixed_people_line_flight(line) or [line])
+            consumed_people_idx.add(idx)
+            continue
         mode, result = parse_people_line_conservatively(line)
 
         if mode in ("split", "keep"):
@@ -5404,7 +5517,8 @@ def build_description(item: dict) -> str:
         for x in clean_extra:
             lines.append(f"• {x}")
 
-    clean_people = normalize_people_output(item["people_lines"])
+    clean_people = (card_people({'source_people': item['people_lines']}, [])
+                    if item.get('people_source_trusted') else normalize_people_output(item["people_lines"]))
     if clean_people:
         lines.append("")
         lines.append("人员名单：")
@@ -5477,7 +5591,7 @@ def build_vevent(item: dict, version_tag: str = "") -> str:
     now_utc = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VEVENT",
-        f"UID:{uid_base}@crew-calendar",
+        f"UID:{item.get('existing_uid') or uid_base + '@crew-calendar'}",
         f"DTSTAMP:{now_utc}",
         f"CREATED:{now_utc}",
         f"LAST-MODIFIED:{now_utc}",
@@ -6133,17 +6247,12 @@ def extract_segment_details_from_day_block(day_block: str, flight_numbers: list)
     for idx, flight_no in enumerate(flight_numbers):
         detail = by_flight.get(flight_no)
 
-        if detail is None and idx < len(ordered):
-            # 极端情况下航班号读取失败，才按页面航段顺序兜底。
-            detail = ordered[idx]
-            used_ordered.add(idx)
-
         result.append(detail or {})
 
     return result
 
 
-def parse_multi_segment_flight_items(day_header: str, day_block: str, page_year: int) -> list:
+def parse_multi_segment_flight_items(day_header: str, day_block: str, page_year: int, cards: list | None = None) -> list:
     """
     通用多段航班解析。
     每一段的航班号、签到、注册号、机型和人员名单均从同一张航段卡片提取。
@@ -6184,8 +6293,8 @@ def parse_multi_segment_flight_items(day_header: str, day_block: str, page_year:
         return []
 
     day_reg, day_model = extract_reg_and_model(day_block)
-    day_people = normalize_people_output(extract_people_lines_flight(day_block))
     segment_checkins = extract_segment_checkins_from_day_block(day_block, segments)
+    summary_kinds = build_summary_kind_by_time(cards or [], day_header)
 
     items = []
 
@@ -6216,11 +6325,19 @@ def parse_multi_segment_flight_items(day_header: str, day_block: str, page_year:
 
         reg = detail.get("reg", "") or day_reg
         model = detail.get("model", "") or day_model
-        people_lines = detail.get("people_lines") or day_people
+        source_cards = [c for c in (cards or [])
+                        if extract_flight_no(c.get('text', '')) == flight_no
+                        and extract_start_end_time(c.get('text', '')) == (seg['start_time'], seg['end_time'])]
+        source_card = source_cards[0] if len(source_cards) == 1 else {}
+        kind = classify_card_kind(detail.get('raw_card_text', ''), day_header, source_card.get('source_kind', ''))
+        if kind == 'generic':
+            kind = summary_kinds.get((seg['start_time'], seg['end_time']), kind)
+        own_people = extract_people_lines_flight(source_card.get('text', '')) if source_card else detail.get('people_lines', [])
+        people_lines = card_people(source_card, own_people)
 
         item = {
             "day_header": day_header,
-            "task_type": "航班",
+            "task_type": task_type_from_kind(kind),
             "flight_no": flight_no,
             "title_text": "",
             "dep": seg["dep"],
@@ -6235,11 +6352,13 @@ def parse_multi_segment_flight_items(day_header: str, day_block: str, page_year:
             "model": model,
             "reg": reg,
             "people_lines": people_lines,
+            "people_source_trusted": bool(source_card.get('source_people') or source_card.get('people_nodes')),
+            "preserve_last_good_date": kind == 'generic',
             "extra_lines": [],
             "start_dt": start_dt,
             "end_dt": end_dt,
             "raw_card_text": detail.get("raw_card_text") or normalize_text(day_block),
-            "kind": "flight",
+            "kind": kind,
             "multi_segment": True,
         }
         items.append(item)
@@ -6276,6 +6395,7 @@ def build_summary_kind_by_time(cards: list, day_header: str) -> dict:
     只做精确时间匹配，避免把同一天其他正常航班误分类。
     """
     mapping = {}
+    ambiguous = set()
 
     for card in cards:
         card_text = card.get("text", "")
@@ -6285,15 +6405,25 @@ def build_summary_kind_by_time(cards: list, day_header: str) -> dict:
 
         kind = classify_card_kind(card_text, day_header)
 
-        if kind not in {"positioning", "ferry"}:
+        if kind == 'generic':
             continue
 
         start_time, end_time = extract_start_end_time(card_text)
 
         if start_time and end_time:
-            mapping[(start_time, end_time)] = kind
+            key = (start_time, end_time)
+            if key in mapping:
+                ambiguous.add(key)
+            mapping[key] = kind
 
-    return mapping
+    details = {}
+    for card in cards:
+        text = card.get('text', '')
+        if is_summary_only_card(text, day_header):
+            continue
+        key = extract_start_end_time(text)
+        details.setdefault(key, set()).add((extract_flight_no(text), normalize_text(text)))
+    return {key: kind for key, kind in mapping.items() if key not in ambiguous and len(details.get(key, ())) == 1}
 
 
 def prepare_items(day_blocks, page_year: int) -> list:
@@ -6318,7 +6448,7 @@ def prepare_items(day_blocks, page_year: int) -> list:
             if clean_flight_no and clean_start and clean_end:
                 clean_segment_keys.add((clean_flight_no, clean_start, clean_end))
 
-        multi_flight_items = parse_multi_segment_flight_items(day_header, day_block, page_year)
+        multi_flight_items = parse_multi_segment_flight_items(day_header, day_block, page_year, cards)
 
         if multi_flight_items:
             classification_log.append(
@@ -6343,8 +6473,8 @@ def prepare_items(day_blocks, page_year: int) -> list:
                     continue
                 if is_summary_only_card(text, day_header):
                     continue
-                k = classify_card_kind(text, day_header)
-                if k in {"flight", "training", "positioning", "ferry", "standby", "attendance", "stop"}:
+                k = classify_card_kind(text, day_header, c.get('source_kind', ''))
+                if k in {"flight", "training", "positioning", "ferry", "standby", "attendance", "stop"} or (extract_flight_no(text) and all(extract_start_end_time(text))):
                     day_has_real_detail_card = True
                     break
 
@@ -6355,7 +6485,7 @@ def prepare_items(day_blocks, page_year: int) -> list:
                     f"{day_header} | card#{idx} | title=SKIPPED_SUMMARY_FALLBACK\n{card_text}\n---"
                 )
                 continue
-            kind = classify_card_kind(card_text, day_header)
+            kind = classify_card_kind(card_text, day_header, card.get('source_kind', ''))
             forced_summary_kind = None
 
             card_flight_no = extract_flight_no(card_text)
@@ -6370,14 +6500,14 @@ def prepare_items(day_blocks, page_year: int) -> list:
 
             # 详情卡本身常包含“航班动态”，容易被识别为航班。
             # 若同一天存在时间完全一致的“置位/摆渡”摘要，则以摘要任务类型为准。
-            if not is_summary_only_card(card_text, day_header) and kind == "flight":
+            if not is_summary_only_card(card_text, day_header) and not card.get('source_kind') and kind == "generic":
                 card_start, card_end = extract_start_end_time(card_text)
                 forced_summary_kind = summary_kind_by_time.get((card_start, card_end))
 
-                if forced_summary_kind in {"positioning", "ferry"}:
+                if forced_summary_kind:
                     kind = forced_summary_kind
 
-            if multi_flight_items and card_belongs_to_multi_segment_flight(card_text):
+            if any((i['flight_no'], i['start_time'], i['end_time']) == card_key for i in multi_flight_items):
                 classification_log.append(
                     f"{day_header} | card#{idx} | kind={kind} | title=SKIPPED_BY_MULTI_SEGMENT\n{card_text}\n---"
                 )
@@ -6389,8 +6519,11 @@ def prepare_items(day_blocks, page_year: int) -> list:
                 )
                 continue
 
-            if kind == "flight":
+            if kind == "flight" or (card_flight_no and card_start and card_end and kind in {'positioning', 'ferry', 'generic'}):
                 item = parse_flight_card(card_text, day_header, page_year, day_block)
+                if item:
+                    item['task_type'] = task_type_from_kind(kind)
+                    item['kind'] = kind
             elif kind in {"positioning", "ferry"} and forced_summary_kind == kind:
                 # 详情卡具有完整航班结构，只是任务类型来自同时间摘要。
                 # 先按航班卡解析，保留航班号/航线/人员，再覆盖任务类型。
@@ -6417,7 +6550,10 @@ def prepare_items(day_blocks, page_year: int) -> list:
                 item["extra_lines"].append("来源：页面摘要行，未展开到详细任务卡片")
 
             if item:
-                item["people_lines"] = normalize_people_output(item.get("people_lines", []))
+                item["people_lines"] = card_people(card, normalize_people_output(item.get("people_lines", [])))
+                item['people_source_trusted'] = bool(card.get('source_people') or card.get('people_nodes'))
+                if card_flight_no and kind == 'generic':
+                    item['preserve_last_good_date'] = True
 
             title = build_title(item) if item else "SKIPPED"
             fallback_mark = " | SUMMARY_FALLBACK" if card.get("summary_fallback") else ""
@@ -6446,6 +6582,19 @@ def prepare_items(day_blocks, page_year: int) -> list:
     for item in items:
         item.pop("quality", None)
 
+    # Updating a task's type/roster must update the subscribed event, not replace
+    # its identity. Only reuse a uniquely matched existing same-flight/time UID.
+    old_uids = {}
+    for block in read_existing_events('crew_schedule.ics').values():
+        number = FLIGHT_NO_RE.search(extract_summary_from_vevent(block))
+        if number:
+            key = (number[0], extract_dtstart_from_vevent(block), extract_dtend_from_vevent(block))
+            old_uids.setdefault(key, set()).add(extract_uid_from_vevent(block))
+    for item in items:
+        key = (item.get('flight_no'), item['start_dt'].strftime('%Y%m%dT%H%M%S'), item['end_dt'].strftime('%Y%m%dT%H%M%S'))
+        uids = old_uids.get(key, set())
+        if len(uids) == 1:
+            item['existing_uid'] = next(iter(uids))
     items.sort(key=lambda x: (x["start_dt"], build_title(x)))
     return items
 
