@@ -4157,7 +4157,7 @@ UID:e2cca2a832ef5eb5a61430b2c40563d1@crew-calendar
 SUMMARY:📍 9C8946 西安咸阳→上海虹桥
 DTSTART;TZID=Asia/Shanghai:20261217T093000
 DTEND;TZID=Asia/Shanghai:20261217T114000
-DESCRIPTION:12月17日 周四\n类型：置位\n航班：9C8946\n航线：西安咸阳 → 上海虹桥\n地点：西安咸阳\n签到：07:35｜西安咸阳\n任务：09:30 - 11:40\n机型：A321｜注册号：B321F\n\n人员名单：\n• 任中华(R)\n• 焦瑞哲(R)\n• 于青霞(B)\n• 刘仕丹\n• 夏爽\n• 段洋硕\n• 刘昊\n\n版本：2026-12-16 04:13
+DESCRIPTION:12月17日 周四\n类型：置位\n航班：9C8946\n航线：西安咸阳 → 上海虹桥\n地点：西安咸阳\n签到：07:35｜西安咸阳\n任务：09:30 - 11:40\n机型：A321｜注册号：B321F\n\n人员名单：\n• 任中华(R)\n• 焦瑞哲(R)\n• 于青霞(B)\n• 刘仕丹\n• 夏爽\n• 段洋硕\n• 刘昊\n\n版本：2026-12-16 14:41
 X-CONTENT-SIGNATURE:bf6351a11e26ccd8c5323d0f488ffe72
 LOCATION:西安咸阳
 BEGIN:VALARM
@@ -4171,7 +4171,7 @@ UID:75ad9e7c093b765190ea7ea768eb5e33@crew-calendar
 SUMMARY:✈️ 9C6107 上海浦东→重庆江北(+1)
 DTSTART;TZID=Asia/Shanghai:20261219T225500
 DTEND;TZID=Asia/Shanghai:20261220T020500
-DESCRIPTION:12月19日 周六\n类型：航班\n航班：9C6107\n航线：上海浦东 → 重庆江北(+1)\n地点：上海浦东\n签到：21:05｜上海浦东\n任务：22:55 - 02:05\n机型：A320｜注册号：B30D3\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-16 04:13
+DESCRIPTION:12月19日 周六\n类型：航班\n航班：9C6107\n航线：上海浦东 → 重庆江北(+1)\n地点：上海浦东\n签到：21:05｜上海浦东\n任务：22:55 - 02:05\n机型：A320｜注册号：B30D3\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-16 14:41
 X-CONTENT-SIGNATURE:08c84077c70f0bb317e0e82dc28eba06
 LOCATION:上海浦东
 BEGIN:VALARM
