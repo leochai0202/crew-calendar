@@ -3648,8 +3648,8 @@ UID:75ad9e7c093b765190ea7ea768eb5e33@crew-calendar
 SUMMARY:✈️ 9C6107 上海浦东→重庆江北(+1)
 DTSTART;TZID=Asia/Shanghai:20261219T225500
 DTEND;TZID=Asia/Shanghai:20261220T020500
-DESCRIPTION:12月19日 周六\n类型：航班\n航班：9C6107\n航线：上海浦东 → 重庆江北(+1)\n地点：上海浦东\n签到：21:05｜上海浦东\n任务：22:55 - 02:05\n机型：A320｜注册号：B30D5\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-17 05:55
-X-CONTENT-SIGNATURE:56089c994e0a516d494318c29fe65076
+DESCRIPTION:12月19日 周六\n类型：航班\n航班：9C6107\n航线：上海浦东 → 重庆江北(+1)\n地点：上海浦东\n签到：21:05｜上海浦东\n任务：22:55 - 02:05\n机型：A320｜注册号：B32HJ\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-17 15:06
+X-CONTENT-SIGNATURE:d07a3c4c3cb11572491b695b0654588e
 LOCATION:上海浦东
 BEGIN:VALARM
 TRIGGER:-PT90M
@@ -3662,7 +3662,7 @@ UID:2aa2d52d3f1aa9040e1f0522f5eef680@crew-calendar
 SUMMARY:✈️ 9C6108 重庆江北→上海浦东
 DTSTART;TZID=Asia/Shanghai:20261221T054000
 DTEND;TZID=Asia/Shanghai:20261221T080500
-DESCRIPTION:12月21日 周一\n类型：航班\n航班：9C6108\n航线：重庆江北 → 上海浦东\n地点：重庆江北\n签到：03:40｜重庆江北\n任务：05:40 - 08:05\n机型：A320｜注册号：B32CP\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-17 05:55
+DESCRIPTION:12月21日 周一\n类型：航班\n航班：9C6108\n航线：重庆江北 → 上海浦东\n地点：重庆江北\n签到：03:40｜重庆江北\n任务：05:40 - 08:05\n机型：A320｜注册号：B32CP\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n\n版本：2026-12-17 15:06
 X-CONTENT-SIGNATURE:60ba9c779c3491d1a4e8a567e7ef36b2
 LOCATION:重庆江北
 BEGIN:VALARM
