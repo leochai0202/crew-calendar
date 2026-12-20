@@ -4185,7 +4185,7 @@ UID:2aa2d52d3f1aa9040e1f0522f5eef680@crew-calendar
 SUMMARY:✈️ 9C6108 重庆江北→上海浦东
 DTSTART;TZID=Asia/Shanghai:20261221T054000
 DTEND;TZID=Asia/Shanghai:20261221T080500
-DESCRIPTION:12月21日 周一\n类型：航班\n航班：9C6108\n航线：重庆江北 → 上海浦东\n地点：重庆江北\n签到：03:40｜重庆江北\n任务：05:40 - 08:05\n机型：A320｜注册号：B32E3\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n• 张翔\n\n版本：2026-12-20 14:06
+DESCRIPTION:12月21日 周一\n类型：航班\n航班：9C6108\n航线：重庆江北 → 上海浦东\n地点：重庆江北\n签到：03:40｜重庆江北\n任务：05:40 - 08:05\n机型：A320｜注册号：B32E3\n\n人员名单：\n• KALBOUSSI SEYFULLAH(R)\n• 周华(R)\n• 段洋硕\n• 刘俊杰(B)\n• 张翔\n\n版本：2026-12-20 21:19
 X-CONTENT-SIGNATURE:461f52f815a0b5efa8d38ebd0fa2ab3e
 LOCATION:重庆江北
 BEGIN:VALARM
@@ -4199,7 +4199,7 @@ UID:78e9ff90737e53de2185ba8dc1f2b86d@crew-calendar
 SUMMARY:✈️ 9C7289 上海浦东→曼谷素旺那普
 DTSTART;TZID=Asia/Shanghai:20261224T170000
 DTEND;TZID=Asia/Shanghai:20261224T214500
-DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7289\n航线：上海浦东 → 曼谷素旺那普\n地点：上海浦东\n签到：14:55｜上海浦东\n任务：17:00 - 21:45\n机型：A320｜注册号：B1627\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 段洋硕\n• 康硕(R)\n• 陈伟杰\n• 翟曜\n• 佛再露\n\n版本：2026-12-20 14:06
+DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7289\n航线：上海浦东 → 曼谷素旺那普\n地点：上海浦东\n签到：14:55｜上海浦东\n任务：17:00 - 21:45\n机型：A320｜注册号：B1627\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 段洋硕\n• 康硕(R)\n• 陈伟杰\n• 翟曜\n• 佛再露\n\n版本：2026-12-20 21:19
 X-CONTENT-SIGNATURE:c38803fe5d0d1ac0e75a9ced9c6e1eb4
 LOCATION:上海浦东
 BEGIN:VALARM
@@ -4213,7 +4213,7 @@ UID:21bff47c1ad1cb735e5462e3ab79d2d2@crew-calendar
 SUMMARY:✈️ 9C7420 曼谷素旺那普→广州白云(+1)
 DTSTART;TZID=Asia/Shanghai:20261224T225500
 DTEND;TZID=Asia/Shanghai:20261225T020000
-DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7420\n航线：曼谷素旺那普 → 广州白云(+1)\n地点：曼谷素旺那普\n签到：21:20｜曼谷素旺那普\n任务：22:55 - 02:00\n机型：A320｜注册号：B1627\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-20 14:06
+DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7420\n航线：曼谷素旺那普 → 广州白云(+1)\n地点：曼谷素旺那普\n签到：21:20｜曼谷素旺那普\n任务：22:55 - 02:00\n机型：A320｜注册号：B1627\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-20 21:19
 X-CONTENT-SIGNATURE:ef63edab1e53cbd449480a18e0adf9cd
 LOCATION:曼谷素旺那普
 BEGIN:VALARM
