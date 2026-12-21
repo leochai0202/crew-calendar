@@ -4199,7 +4199,7 @@ UID:78e9ff90737e53de2185ba8dc1f2b86d@crew-calendar
 SUMMARY:✈️ 9C7289 上海浦东→曼谷素旺那普
 DTSTART;TZID=Asia/Shanghai:20261224T170000
 DTEND;TZID=Asia/Shanghai:20261224T214500
-DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7289\n航线：上海浦东 → 曼谷素旺那普\n地点：上海浦东\n签到：14:55｜上海浦东\n任务：17:00 - 21:45\n机型：A320｜注册号：B8371\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 段洋硕\n• 康硕(R)\n• 陈伟杰\n• 翟曜\n• 佛再露\n\n版本：2026-12-21 15:07
+DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7289\n航线：上海浦东 → 曼谷素旺那普\n地点：上海浦东\n签到：14:55｜上海浦东\n任务：17:00 - 21:45\n机型：A320｜注册号：B8371\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 段洋硕\n• 康硕(R)\n• 陈伟杰\n• 翟曜\n• 佛再露\n\n版本：2026-12-22 05:46
 X-CONTENT-SIGNATURE:6b496cdb2483d8770808194fec7109f8
 LOCATION:上海浦东
 BEGIN:VALARM
@@ -4213,12 +4213,40 @@ UID:21bff47c1ad1cb735e5462e3ab79d2d2@crew-calendar
 SUMMARY:✈️ 9C7420 曼谷素旺那普→广州白云(+1)
 DTSTART;TZID=Asia/Shanghai:20261224T225500
 DTEND;TZID=Asia/Shanghai:20261225T020000
-DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7420\n航线：曼谷素旺那普 → 广州白云(+1)\n地点：曼谷素旺那普\n签到：21:20｜曼谷素旺那普\n任务：22:55 - 02:00\n机型：A320｜注册号：B8371\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-21 15:07
+DESCRIPTION:12月24日 周四\n类型：航班\n航班：9C7420\n航线：曼谷素旺那普 → 广州白云(+1)\n地点：曼谷素旺那普\n签到：21:20｜曼谷素旺那普\n任务：22:55 - 02:00\n机型：A320｜注册号：B8371\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-22 05:46
 X-CONTENT-SIGNATURE:7d8e27995857cff67098bbfccb5ed3dd
 LOCATION:曼谷素旺那普
 BEGIN:VALARM
 TRIGGER:-PT90M
 DESCRIPTION:9C7420 签到提醒
+ACTION:DISPLAY
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f6d0026007c8a0168f786dd88e9cc32b@crew-calendar
+SUMMARY:✈️ 9C7419 广州白云→曼谷素旺那普
+DTSTART;TZID=Asia/Shanghai:20261226T055500
+DTEND;TZID=Asia/Shanghai:20261226T085000
+DESCRIPTION:12月26日 周六\n类型：航班\n航班：9C7419\n航线：广州白云 → 曼谷素旺那普\n地点：广州白云\n签到：03:50｜广州白云\n任务：05:55 - 08:50\n机型：A320｜注册号：B9940\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-22 05:46
+X-CONTENT-SIGNATURE:fe3dee7dc67f074687825767ed53a5d4
+LOCATION:广州白云
+BEGIN:VALARM
+TRIGGER:-PT90M
+DESCRIPTION:9C7419 签到提醒
+ACTION:DISPLAY
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:4d19d8a20086b24f389e1a4338a7c0f5@crew-calendar
+SUMMARY:✈️ 9C7290 曼谷素旺那普→上海浦东
+DTSTART;TZID=Asia/Shanghai:20261226T095000
+DTEND;TZID=Asia/Shanghai:20261226T141500
+DESCRIPTION:12月26日 周六\n类型：航班\n航班：9C7290\n航线：曼谷素旺那普 → 上海浦东\n地点：曼谷素旺那普\n签到：08:15｜曼谷素旺那普\n任务：09:50 - 14:15\n机型：A320｜注册号：B9940\n\n人员名单：\n• DA SILVA RAFAEL ISRAEL(R)\n• 康硕(R)\n• 段洋硕\n\n版本：2026-12-22 05:46
+X-CONTENT-SIGNATURE:594a12e48f98160e4e33607e92cb3050
+LOCATION:曼谷素旺那普
+BEGIN:VALARM
+TRIGGER:-PT90M
+DESCRIPTION:9C7290 签到提醒
 ACTION:DISPLAY
 END:VALARM
 END:VEVENT
