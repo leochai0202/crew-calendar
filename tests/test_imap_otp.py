@@ -1853,6 +1853,24 @@ def test_visible_slider_in_iframe_waits_for_manual_completion(
     assert "需要人工完成一次滑块" in capsys.readouterr().out
 
 
+def test_visible_aj_dialog_stops_unattended_phone_flow() -> None:
+    class Page:
+        def locator(self, selector):
+            return self.Slider(selector)
+
+        class Slider:
+            def __init__(self, selector):
+                self.selector = selector
+            def count(self):
+                return int(self.selector == ".ajc-dialog")
+            def is_visible(self):
+                return True
+    with pytest.raises(authentication.AdditionalVerificationRequiredError):
+        authentication._wait_for_slider_if_present(
+            Page(), 1, detection_timeout_seconds=0, allow_manual_completion=False
+        )
+
+
 def test_absent_slider_continues_without_waiting() -> None:
     class MissingSlider:
         def count(self) -> int:

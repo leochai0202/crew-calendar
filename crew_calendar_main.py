@@ -7349,6 +7349,7 @@ def attempt_cloud_dynamic_password_login(
             save_diagnostics=False,
             stage_reporter=stage_reporter,
             expected_otp_length=6,
+            max_otp_attempts=1,
             before_otp_request=reserve_otp_event,
         )
     except OtpCooldownActiveError:

@@ -85,6 +85,7 @@ DYNAMIC_PASSWORD_SELECTOR = "#dynamic"
 REQUEST_DYNAMIC_PASSWORD_SELECTOR = "#btnGetDynamic"
 SUBMIT_DYNAMIC_LOGIN_SELECTOR = "#loginBtn2"
 SHUMEI_SLIDER_SELECTOR = "#shu-mei-outer"
+AJ_DIALOG_SELECTOR = ".ajc-dialog"
 QR_LOGIN_HEADING = "手机扫码，安全登录"
 IMAP_EMAIL_ENV = "IMAP_EMAIL"
 IMAP_AUTH_CODE_ENV = "IMAP_AUTH_CODE"
@@ -1601,12 +1602,13 @@ def _find_visible_slider(
         frames = list(getattr(page, "frames", ()))
         targets = frames or [page]
         for target in targets:
-            try:
-                slider = target.locator(SHUMEI_SLIDER_SELECTOR)
-                if slider.count() == 1 and slider.is_visible():
-                    return slider
-            except Exception:
-                continue
+            for selector in (SHUMEI_SLIDER_SELECTOR, AJ_DIALOG_SELECTOR):
+                try:
+                    slider = target.locator(selector)
+                    if slider.count() == 1 and slider.is_visible():
+                        return slider
+                except Exception:
+                    continue
         if time.monotonic() >= deadline:
             return None
         time.sleep(0.2)

@@ -8,6 +8,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from authenticate_crew_session import (
+    AJ_DIALOG_SELECTOR,
     PASSWORD_LOGIN_TAB_SELECTOR,
     _cp_cookie_state,
     _recover_post_login_mission_page,
@@ -29,7 +30,7 @@ PASSWORD_FORM_SELECTOR = "#fm1"
 EMAIL_CODE_SELECTOR = "#networkCode"
 EMAIL_REQUEST_SELECTOR = "#btnGetNetworkCode"
 EMAIL_SUBMIT_SELECTOR = "#loginBtn1"
-MAX_EMAIL_REQUESTS = 2
+MAX_EMAIL_REQUESTS = 1
 COUNTDOWN_RE = re.compile(r"[0-9]+\s*(?:秒|s\b)", re.IGNORECASE)
 
 
@@ -106,19 +107,28 @@ def _visible(locator: Any) -> bool:
     return any(locator.nth(i).is_visible() for i in range(locator.count()))
 
 
-def email_request_accepted(page: Any, form: Any, button: Any) -> bool:
+def _request_result(page: Any, form: Any, button: Any) -> str:
     """Require a resend countdown, not temporary disablement; failure wins."""
     for check in range(26):
+        if _visible(page.locator(AJ_DIALOG_SELECTOR)):
+            return "ADDITIONAL_VERIFICATION_REQUIRED"
         if _visible(page.get_by_text("发送验证码失败", exact=False)):
-            return False
+            return "EMAIL_SEND_FAILED"
+        # CAS renders server rejection text here. Never log its contents.
+        if _visible(page.locator("#err1:not(:empty)")):
+            return "EMAIL_SERVER_REJECTED"
         button_text = button.text_content(timeout=1_000) or ""
         button_value = button.get_attribute("value") or ""
         if (COUNTDOWN_RE.search(button_text + button_value)
                 or _visible(form.get_by_text(COUNTDOWN_RE))):
-            return True
+            return "ACCEPTED"
         if check < 25:
             page.wait_for_timeout(200)
-    return False
+    return "EMAIL_COUNTDOWN_NOT_CONFIRMED"
+
+
+def email_request_accepted(page: Any, form: Any, button: Any) -> bool:
+    return _request_result(page, form, button) == "ACCEPTED"
 
 
 def clear_password_email_inputs(page: Any) -> None:
@@ -139,6 +149,7 @@ def attempt_password_email_login(
     *,
     reader_factory: Callable[[], SpringAirEmailOtpReader] | None = None,
     clock: Callable[[], datetime] | None = None,
+    before_request: Callable[[], None] | None = None,
 ) -> AuthObservation:
     reader = None
     requests = 0
@@ -147,6 +158,8 @@ def attempt_password_email_login(
     try:
         observation = prepare_login_page_for_auth_method(page, stage_reporter=_stage)
         if observation.status == AuthStatus.AUTHENTICATED:
+            return observation
+        if observation.status == AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED:
             return observation
         if not is_login_required_status(observation.status):
             raise EmailLoginError("EMAIL_LOGIN_PAGE_NOT_READY")
@@ -183,12 +196,15 @@ def attempt_password_email_login(
             print("EMAIL_IMAP_BASELINE_RECORDED=true")
             # The reader compares this timestamp at RFC Date's whole-second precision.
             requested_at = (clock or (lambda: datetime.now(timezone.utc)))()
+            if before_request is not None:
+                before_request()
             requests += 1
             request_button.click(timeout=5_000)
-            accepted = email_request_accepted(page, form, request_button)
+            result = _request_result(page, form, request_button)
+            accepted = result == "ACCEPTED"
             print(f"EMAIL_OTP_REQUEST_ACCEPTED={str(accepted).lower()}")
             if not accepted:
-                continue
+                raise EmailLoginError(result)
             polls += 1
             code = reader.wait_for_new_otp(baseline_uid, not_before=requested_at)
             code_input.fill(code)
@@ -210,6 +226,9 @@ def attempt_password_email_login(
     except Exception as exc:
         reason = str(exc) if isinstance(exc, EmailLoginError) else "EMAIL_LOGIN_SAFE_FAILURE"
         print(f"EMAIL_LOGIN_FAILURE_REASON={reason}")
+        if reason == "ADDITIONAL_VERIFICATION_REQUIRED":
+            return AuthObservation(AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED,
+                                   AuthSignals(additional_verification=True))
         return AuthObservation(AuthStatus.LOGIN_REQUIRED, observation.signals)
     finally:
         clear_password_email_inputs(page)
