@@ -300,3 +300,16 @@ def test_cli_error_output_never_includes_token(
     assert exit_code == 1
     assert token not in output
     assert output.strip() == "GITHUB_API_PUBLISH=ERROR ERROR_TYPE=GitHubApiError"
+
+
+def test_calendar_cli_rejects_main_change_since_bootstrap(monkeypatch, tmp_path):
+    client = FakeGitHubClient({"flight.ics": b"latest-good"})
+    monkeypatch.setattr(publisher, "GitHubApiClient", lambda token: client)
+    (tmp_path / "flight.ics").write_bytes(b"stale")
+    output = tmp_path / "result"
+    assert publisher.main([
+        "--repository", REPOSITORY, "--message", "test", "--root", str(tmp_path),
+        "--expected-main-sha", MOVED_SHA, "--github-output", str(output), "--files", "flight.ics"
+    ]) == 2
+    assert "publish_status=MAIN_MOVED" in output.read_text()
+    assert [op for op, _, _ in client.calls] == ["GET"]

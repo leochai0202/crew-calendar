@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 import os
 import subprocess
 import threading
@@ -38,12 +40,21 @@ class ArchiveServer:
         self.failures_before_success = failures_before_success
         self.api_requests = 0
         self.archive_requests = 0
+        self.tree_files = {}
         self.body_delay = body_delay
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802
                 path = urllib.parse.urlsplit(self.path).path
+                if self.path == f"/repos/owner/repo/git/trees/{TARGET_SHA}?recursive=1":
+                    tree = [{"type": "blob", "path": name,
+                             "sha": hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()}
+                            for name, data in owner.tree_files.items()]
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"tree": tree, "truncated": False}).encode())
+                    return
                 if path == f"/repos/owner/repo/zipball/{TARGET_SHA}":
                     owner.api_requests += 1
                     if owner.api_requests <= owner.failures_before_success:
@@ -105,6 +116,8 @@ def _run_bootstrap(
     api_host: str = "127.0.0.1",
     archive_host: str = "127.0.0.1",
     env_overrides: dict[str, str] | None = None,
+    cache: Path | None = None,
+    target: str = TARGET_SHA,
 ) -> subprocess.CompletedProcess[str]:
     workspace = workspace or tmp_path / "workspace"
     runner_temp = tmp_path / "runner-temp"
@@ -113,7 +126,7 @@ def _run_bootstrap(
     command_parts = [
         f"& {_quote_pwsh(SCRIPT)}",
         "-Repository 'owner/repo'",
-        f"-TargetSha '{TARGET_SHA}'",
+        f"-TargetSha '{target}'",
         f"-Workspace {_quote_pwsh(workspace)}",
         f"-RunnerTemp {_quote_pwsh(runner_temp)}",
         f"-ApiBase 'http://{api_host}:{server.port}'",
@@ -124,8 +137,12 @@ def _run_bootstrap(
     ]
     if archive_timeout_seconds is not None:
         command_parts.append(f"-ArchiveTimeoutSeconds {archive_timeout_seconds}")
+    if cache is not None:
+        command_parts.append(f"-CacheDirectory {_quote_pwsh(cache)}")
     command = " ".join(command_parts)
     env = os.environ.copy()
+    env.pop("CREW_ARCHIVE_CACHE", None)
+    env["GITHUB_OUTPUT"] = str(tmp_path / "step-output")
     env["GITHUB_TOKEN"] = "test-token-not-logged"
     env["NO_PROXY"] = "127.0.0.1,localhost"
     if env_overrides:
@@ -325,6 +342,7 @@ def test_body_download_times_out_retries_and_removes_partial_zip(tmp_path: Path)
     assert server.api_requests == server.archive_requests == 3
     assert "attempt 3/3 failed" in result.stdout
     assert sentinel.read_bytes() == b"preserve"
+    assert "archive_error=NETWORK" in (tmp_path / "step-output").read_text()
     assert not list((tmp_path / "runner-temp").rglob("*.zip"))
     assert not list((tmp_path / "runner-temp").glob("crew-calendar-bootstrap-*"))
     assert "test-token-not-logged" not in result.stdout + result.stderr
@@ -396,3 +414,52 @@ def test_redirect_to_other_host_is_not_downloaded(tmp_path):
     with ArchiveServer(b'unused', archive_host='untrusted.example') as server:
         result = _run_bootstrap(tmp_path, server)
     assert result.returncode != 0 and server.archive_requests == 0
+
+
+def test_cache_reuses_only_verified_exact_commit_and_not_mutable_workspace(tmp_path):
+    cache = tmp_path / "cache"
+    body = _zip_bytes({"owner-repo-aaaaaaa/source.txt": b"original"})
+    workspace = tmp_path / "workspace"
+    with ArchiveServer(body) as server:
+        server.tree_files = {"source.txt": b"original"}
+        first = _run_bootstrap(tmp_path, server, cache=cache)
+        assert first.returncode == 0, first.stderr
+        (workspace / "source.txt").write_text("mutated")
+        second = _run_bootstrap(tmp_path, server, cache=cache)
+        assert second.returncode == 0 and "ARCHIVE_CACHE=HIT" in second.stdout
+        assert server.archive_requests == 1
+        assert (workspace / "source.txt").read_bytes() == b"original"
+        # Same seven-character archive prefix is not sufficient proof.
+        stale = _run_bootstrap(tmp_path, server, cache=cache, target="a"*7 + "b"*33)
+        assert stale.returncode != 0 and "ARCHIVE_CACHE=HIT" not in stale.stdout
+        assert (workspace / "source.txt").read_bytes() == b"original"
+        next(cache.glob("*.zip")).write_bytes(_zip_bytes({"owner-repo-aaaaaaa/source.txt": b"other"}))
+        recovered = _run_bootstrap(tmp_path, server, cache=cache)
+        assert recovered.returncode == 0 and server.archive_requests == 2
+        assert (workspace / "source.txt").read_bytes() == b"original"
+        assert "test-token-not-logged" not in recovered.stdout + recovered.stderr
+
+
+def test_bad_cache_and_network_failure_leave_last_good(tmp_path):
+    cache = tmp_path / "cache"
+    with ArchiveServer(_zip_bytes({"owner-repo-aaaaaaa/history.ics": b"good"})) as server:
+        server.tree_files = {"history.ics": b"good"}
+        first = _run_bootstrap(tmp_path, server, cache=cache)
+        assert first.returncode == 0, first.stderr
+        next(cache.glob("*.zip")).write_bytes(b"broken")
+        server.body = b"incomplete"
+        failed = _run_bootstrap(tmp_path, server, cache=cache)
+        assert failed.returncode != 0 and "ARCHIVE_CACHE=HIT" not in failed.stdout
+        assert server.archive_requests == 4
+        assert (tmp_path / "workspace/history.ics").read_bytes() == b"good"
+
+
+def test_full_zip_commit_comment_must_match_even_when_prefix_matches(tmp_path):
+    buf = io.BytesIO(_zip_bytes({"owner-repo-aaaaaaa/file.txt": b"stale"}))
+    with zipfile.ZipFile(buf, "a") as z:
+        z.comment = b"a" * 7 + b"b" * 33
+    with ArchiveServer(buf.getvalue()) as server:
+        result = _run_bootstrap(tmp_path, server, cache=tmp_path / "cache")
+    assert result.returncode != 0
+    assert not (tmp_path / "workspace/file.txt").exists()
+    assert not (tmp_path / "cache/repository.zip").exists()

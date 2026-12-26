@@ -7,6 +7,7 @@ param(
     [string]$Workspace,
     [Parameter(Mandatory = $true)]
     [string]$RunnerTemp,
+    [string]$CacheDirectory = $env:CREW_ARCHIVE_CACHE,
     [string]$ApiBase = "https://api.github.com",
     [string]$AllowedArchiveHost = "codeload.github.com",
     [int]$MaxAttempts = 3,
@@ -44,13 +45,16 @@ $script:downloadStage = 'API_REDIRECT'
 $script:downloadBytes = 0L
 
 function Assert-RepositoryArchive {
+    param([string]$TreePath = '-')
     # Python is already required by both consuming production workflows.
     # stdlib validation drains every entry (CRC included) before replacement.
     $validator = @'
-import sys, zipfile
+import hashlib, json, sys, zipfile
 from pathlib import PurePosixPath
-path, repo, sha = sys.argv[1:]
+path, repo, sha, tree_path, require_id = sys.argv[1:]
 with zipfile.ZipFile(path) as archive:
+    if require_id == 'True' or archive.comment:
+        assert archive.comment == sha.encode('ascii')
     entries = archive.infolist()
     assert entries
     roots = set()
@@ -61,10 +65,71 @@ with zipfile.ZipFile(path) as archive:
         assert (item.external_attr >> 16) & 0o170000 != 0o120000
         roots.add(p.parts[0])
     assert roots == {repo.replace('/', '-') + '-' + sha[:7]}
-    assert archive.testzip() is None
+    if tree_path == '-':
+        assert archive.testzip() is None
+    else:
+        # Never trust a local checksum supplied alongside executable code.
+        # Check the exact paths and bytes against GitHub's tree at this SHA.
+        with open(tree_path, encoding='utf-8-sig') as source:
+            tree = json.load(source)
+        assert tree['truncated'] is False
+        expected = {e['path']: e['sha'] for e in tree['tree'] if e['type'] == 'blob'}
+        assert expected and all(e['type'] in ('blob', 'tree') for e in tree['tree'])
+        for item in entries:
+            if item.is_dir():
+                continue
+            name = item.filename.split('/', 1)[1]
+            digest = hashlib.sha1(f'blob {item.file_size}\0'.encode())
+            with archive.open(item) as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b''):
+                    digest.update(block)
+            assert digest.hexdigest() == expected.pop(name)
+        assert not expected
 '@
-    $validation = & python -B -c $validator $zipPath $Repository $TargetSha 2>&1
+    $requireId = [bool]($CacheDirectory -and !$localTestEndpoint)
+    $validation = & python -I -B -c $validator $zipPath $Repository $TargetSha $TreePath $requireId.ToString() 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Archive integrity or fixed-SHA identity validation failed" }
+}
+
+function Restore-ArchiveCache {
+    if (!$CacheDirectory) { return $false }
+    try {
+        if ([IO.File]::ReadAllText($cacheKey) -cne "$Repository@$TargetSha") { return $false }
+        [IO.File]::Copy($cacheZip, $zipPath)
+        $treePath = Join-Path $operationRoot 'tree.json'
+        $treeUri = $ApiBase.TrimEnd('/') + "/repos/$Repository/git/trees/${TargetSha}?recursive=1"
+        $client = New-GitHubHttpClient -TimeoutSeconds $RequestTimeoutSeconds
+        try {
+            $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new(
+                'Bearer', $env:GITHUB_TOKEN
+            )
+            $bytes = $client.GetByteArrayAsync($treeUri).GetAwaiter().GetResult()
+            [IO.File]::WriteAllBytes($treePath, $bytes)
+        } finally { $client.Dispose() }
+        Assert-RepositoryArchive -TreePath $treePath
+        return $true
+    } catch {
+        Write-Host 'ARCHIVE_CACHE=MISS'
+        return $false
+    }
+}
+
+function Save-ArchiveCache {
+    if (!$CacheDirectory) { return }
+    try {
+        [IO.Directory]::CreateDirectory($CacheDirectory) | Out-Null
+        [IO.File]::Copy($zipPath, "$cacheZip.tmp", $true)
+        [IO.File]::Move("$cacheZip.tmp", $cacheZip, $true)
+        [IO.File]::WriteAllText("$cacheKey.tmp", "$Repository@$TargetSha")
+        [IO.File]::Move("$cacheKey.tmp", $cacheKey, $true)
+        Write-Host 'ARCHIVE_CACHE=STORED'
+    } catch {
+        Write-Host 'ARCHIVE_CACHE=STORE_FAILED'
+    } finally {
+        if ([IO.File]::Exists("$cacheZip.tmp")) {
+            Remove-Item -LiteralPath "$cacheZip.tmp" -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 function New-GitHubHttpClient {
@@ -124,6 +189,13 @@ function Invoke-WithLimitedRetry {
             }
         }
     }
+    if ($env:GITHUB_OUTPUT -and $script:downloadStage -in @('API_REDIRECT','ARCHIVE_HEADERS','ARCHIVE_BODY') -and (
+        $cause -is [OperationCanceledException] -or $cause -is [TimeoutException] -or
+        $cause -is [Net.Http.HttpRequestException] -or $cause -is [Net.Sockets.SocketException] -or
+        ($cause -is [IO.IOException] -and $cause -isnot [IO.FileNotFoundException])
+    )) {
+        "archive_error=NETWORK" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+    }
     throw "$Label failed after $MaxAttempts attempts: $($lastError.Exception.GetType().Name)"
 }
 
@@ -148,7 +220,16 @@ $extractPath = Join-Path $operationRoot "extracted"
 $stopwatch = [Diagnostics.Stopwatch]::StartNew()
 try {
     Write-Host "ARCHIVE_TIMEOUT_SECONDS=$ArchiveTimeoutSeconds"
+    if ($CacheDirectory) {
+        $cacheZip = Join-Path $CacheDirectory 'repository.zip'
+        $cacheKey = Join-Path $CacheDirectory 'repository.version'
+    }
+    $cacheHit = Restore-ArchiveCache
     Invoke-WithLimitedRetry -Label "Archive download" -Action {
+        if ($cacheHit) {
+            Write-Host 'ARCHIVE_CACHE=HIT'
+            return
+        }
         $script:downloadStage = 'API_REDIRECT'
         $script:downloadBytes = 0L
         if (Test-Path -LiteralPath $zipPath) {
@@ -297,6 +378,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $repositoryRoot ".git")) {
         throw "Archive unexpectedly contains a .git directory"
     }
+    if (!$cacheHit) { Save-ArchiveCache }
 
     [IO.Directory]::CreateDirectory($workspaceFull) | Out-Null
     Get-ChildItem -LiteralPath $workspaceFull -Force | ForEach-Object {
@@ -307,7 +389,8 @@ try {
     }
     $stopwatch.Stop()
     Write-Host "BOOTSTRAP_MAIN_SHA=$TargetSha"
-    Write-Host "ARCHIVE_DOWNLOAD=SUCCESS"
+    if ($cacheHit) { Write-Host "ARCHIVE_DOWNLOAD=SKIPPED_VERIFIED_CACHE" }
+    else { Write-Host "ARCHIVE_DOWNLOAD=SUCCESS" }
     Write-Host ("ARCHIVE_TIME={0:N3}" -f $stopwatch.Elapsed.TotalSeconds)
     if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
         "bootstrap_main_sha=$TargetSha" |
