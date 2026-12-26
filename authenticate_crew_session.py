@@ -1614,6 +1614,10 @@ def _find_visible_slider(
         time.sleep(0.2)
 
 
+def verification_dialog_visible(page: Any) -> bool:
+    return _find_visible_slider(page, detection_timeout_seconds=0) is not None
+
+
 def _wait_for_slider_if_present(
     page: Any,
     timeout_seconds: int,
@@ -1732,6 +1736,8 @@ def complete_dynamic_password_login(
 ) -> AuthObservation:
     if max_otp_attempts < 1:
         raise ValueError("动态密码申请次数必须至少为1")
+    if not allow_manual_slider and verification_dialog_visible(page):
+        raise AdditionalVerificationRequiredError("登录需要人工验证")
     _report_login_stage(stage_reporter, "LOGIN_FLOW_STARTED")
     _switch_to_dynamic_password_login(
         page,
@@ -1769,6 +1775,8 @@ def complete_dynamic_password_login(
             "IMAP_BASELINE_RECORDED",
             attempt=attempt,
         )
+        if not allow_manual_slider and verification_dialog_visible(page):
+            raise AdditionalVerificationRequiredError("登录需要人工验证")
         if before_otp_request is not None:
             before_otp_request(attempt)
         request_button.click()

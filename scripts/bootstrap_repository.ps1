@@ -86,7 +86,7 @@ with zipfile.ZipFile(path) as archive:
             assert digest.hexdigest() == expected.pop(name)
         assert not expected
 '@
-    $requireId = [bool]($CacheDirectory -and !$localTestEndpoint)
+    $requireId = [bool]$CacheDirectory
     $validation = & python -I -B -c $validator $zipPath $Repository $TargetSha $TreePath $requireId.ToString() 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Archive integrity or fixed-SHA identity validation failed" }
 }

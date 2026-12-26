@@ -879,6 +879,20 @@ def test_dynamic_login_never_retries_when_slider_appears(
     assert not any(event[0] == "wait_for_otp" for event in events)
 
 
+def test_unattended_phone_checks_challenge_before_reserving_or_sending(monkeypatch):
+    events = []
+    page = RecordingPage(events)
+    install_dynamic_login_mocks(monkeypatch, events)
+    monkeypatch.setattr(authentication, "_find_visible_slider", lambda *args, **kwargs: object())
+    with pytest.raises(authentication.AdditionalVerificationRequiredError):
+        authentication.complete_dynamic_password_login(
+            page, SequencedOtpReader(events, ["482731"]), manual_timeout_seconds=60,
+            allow_manual_slider=False, save_diagnostics=False,
+            before_otp_request=lambda attempt: events.append(("reserved",)),
+        )
+    assert ("reserved",) not in events and ("click", "request") not in events
+
+
 def test_dynamic_login_never_requests_when_imap_baseline_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

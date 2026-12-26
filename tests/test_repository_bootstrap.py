@@ -25,6 +25,7 @@ TARGET_SHA = "a" * 40
 def _zip_bytes(entries: dict[str, bytes]) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.comment = TARGET_SHA.encode("ascii")
         for name, content in entries.items():
             archive.writestr(name, content)
     return buffer.getvalue()
@@ -454,10 +455,11 @@ def test_bad_cache_and_network_failure_leave_last_good(tmp_path):
         assert (tmp_path / "workspace/history.ics").read_bytes() == b"good"
 
 
-def test_full_zip_commit_comment_must_match_even_when_prefix_matches(tmp_path):
+@pytest.mark.parametrize("comment", [b"", b"a" * 7 + b"b" * 33])
+def test_full_zip_commit_comment_must_match_even_when_prefix_matches(tmp_path, comment):
     buf = io.BytesIO(_zip_bytes({"owner-repo-aaaaaaa/file.txt": b"stale"}))
     with zipfile.ZipFile(buf, "a") as z:
-        z.comment = b"a" * 7 + b"b" * 33
+        z.comment = comment
     with ArchiveServer(buf.getvalue()) as server:
         result = _run_bootstrap(tmp_path, server, cache=tmp_path / "cache")
     assert result.returncode != 0

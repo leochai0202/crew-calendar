@@ -7161,18 +7161,26 @@ def _read_auth_control_state(path: Path | None) -> dict:
     return payload
 
 
-def _otp_cooldown_active(
+def _otp_guard_status(
     path: Path | None,
     *,
     now: datetime | None = None,
-) -> bool:
-    requested_at = _parse_utc_timestamp(
-        _read_auth_control_state(path).get("last_otp_request_at")
-    )
-    if requested_at is None:
-        return False
+) -> AuthStatus | None:
+    if path is None or not path.exists():
+        return None
+    raw = _read_auth_control_state(path).get("last_otp_request_at")
+    requested_at = _parse_utc_timestamp(raw)
+    if requested_at is None or _format_utc_timestamp(requested_at) != raw:
+        print("OTP_CONTROL_INVALID", flush=True)
+        return AuthStatus.PAGE_CHANGED_OR_UNKNOWN
     current = (now or _utc_now()).astimezone(timezone.utc)
-    return current - requested_at < OTP_COOLDOWN_DURATION
+    if current - requested_at < OTP_COOLDOWN_DURATION:
+        return AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
+    return None
+
+
+def _otp_cooldown_active(path: Path | None, *, now: datetime | None = None) -> bool:
+    return _otp_guard_status(path, now=now) is not None
 
 
 def _safe_auth_failure_reason(value: str) -> str:
@@ -7317,9 +7325,10 @@ def attempt_cloud_dynamic_password_login(
     request_recorded = False
 
     def reserve_otp_event(_attempt: int) -> None:
-        nonlocal request_recorded
+        nonlocal request_recorded, request_timestamp
         if request_recorded:
             return
+        request_timestamp = (now or _utc_now()).astimezone(timezone.utc)
         if _otp_cooldown_active(auth_control_path, now=request_timestamp):
             raise OtpCooldownActiveError("OTP_COOLDOWN_ACTIVE")
         _write_auth_control_state(

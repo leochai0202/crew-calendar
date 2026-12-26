@@ -433,6 +433,36 @@ def test_no_resend_or_phone_after_email_attempt(monkeypatch, tmp_path, capsys, r
     phone.assert_not_called()
 
 
+@pytest.mark.parametrize("stage", ["initial", "baseline", "fallback"])
+def test_existing_challenge_stops_before_either_request(monkeypatch, tmp_path, stage):
+    page, frame = Page(), Page()
+    page.frames = [page, frame]
+    reader = Reader(page)
+    phone = Mock(return_value=AUTHENTICATED)
+    monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
+
+    def challenge():
+        frame.result = "challenge"
+        return 7
+
+    if stage == "initial":
+        challenge()
+    elif stage == "baseline":
+        monkeypatch.setattr(reader, "current_max_uid", challenge)
+    else:
+        def fail_before_request(*args, **kwargs):
+            challenge()
+            return LOGIN_REQUIRED
+        monkeypatch.setattr(entry, "attempt_password_email_login", fail_before_request)
+    control = tmp_path / "auth-control.json"
+    result = entry.email_first_then_original_phone(page, auth_control_path=control)
+    assert result.status == AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED
+    assert "send" not in page.events and "fresh-login-entry" not in page.events
+    assert not control.exists() and not reader.polls
+    phone.assert_not_called()
+
+
 def test_phone_reservation_blocks_email_until_expiry(monkeypatch, tmp_path):
     control = tmp_path / "control.json"
     now = datetime(2026, 12, 25, tzinfo=timezone.utc)
@@ -445,16 +475,21 @@ def test_phone_reservation_blocks_email_until_expiry(monkeypatch, tmp_path):
     assert calendar._read_auth_control_state(control)["last_otp_result"] == "AUTHENTICATED"
 
 
-def test_damaged_control_never_triggers_login(monkeypatch, tmp_path):
+@pytest.mark.parametrize("damaged", [
+    "{",
+    '{"format":"' + calendar.AUTH_CONTROL_FORMAT + '","last_otp_request_at":"2026-01-01"}',
+])
+def test_damaged_control_never_triggers_login(monkeypatch, tmp_path, damaged):
     control = tmp_path / "control.json"
-    control.write_text("{")
+    control.write_text(damaged)
     email, phone = Mock(return_value=LOGIN_REQUIRED), Mock(return_value=LOGIN_REQUIRED)
     monkeypatch.setattr(entry, "attempt_password_email_login", email)
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
     assert entry.email_first_then_original_phone(Page(), auth_control_path=control).status == AuthStatus.PAGE_CHANGED_OR_UNKNOWN
     email.assert_not_called()
     phone.assert_not_called()
-    assert control.read_text() == "{"
+    assert control.read_text() == damaged
+    assert calendar._otp_cooldown_active(control)
 
 
 def test_email_success_never_calls_phone(monkeypatch, capsys, tmp_path):

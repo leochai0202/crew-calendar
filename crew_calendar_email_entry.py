@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import crew_calendar_main as calendar
+from authenticate_crew_session import verification_dialog_visible
 from crew_auth_session import AuthObservation, AuthSignals, AuthStatus
 from password_email_auth import attempt_password_email_login
 
@@ -17,15 +18,10 @@ def email_first_then_original_phone(
     page: Any, *, auth_control_path: Path | None = None, now: datetime | None = None,
 ) -> AuthObservation:
     def guard() -> AuthStatus | None:
-        if auth_control_path is not None and auth_control_path.exists():
-            state = calendar._read_auth_control_state(auth_control_path)
-            if calendar._parse_utc_timestamp(state.get("last_otp_request_at")) is None:
-                print("OTP_CONTROL_INVALID")
-                return AuthStatus.PAGE_CHANGED_OR_UNKNOWN
-        if calendar._otp_cooldown_active(auth_control_path, now=now):
+        status = calendar._otp_guard_status(auth_control_path, now=now)
+        if status == AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN:
             print("OTP_COOLDOWN_ACTIVE")
-            return AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
-        return None
+        return status
 
     blocked = guard()
     if blocked:
@@ -69,6 +65,10 @@ def email_first_then_original_phone(
     if reserved_at is not None or observation.status == AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED:
         print("OTP_REQUESTS=0\nIMAP_READS=0")
         return observation
+    if verification_dialog_visible(page):
+        print("OTP_REQUESTS=0\nIMAP_READS=0")
+        return AuthObservation(AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED,
+                               AuthSignals(additional_verification=True))
     print("EMAIL_LOGIN_FALLBACK=EXISTING_DYNAMIC_PASSWORD_PHONE")
     try:
         # Discard the password tab's state. Never select its phone radio.

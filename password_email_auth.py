@@ -8,7 +8,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from authenticate_crew_session import (
-    AJ_DIALOG_SELECTOR,
+    verification_dialog_visible,
     PASSWORD_LOGIN_TAB_SELECTOR,
     _cp_cookie_state,
     _recover_post_login_mission_page,
@@ -110,7 +110,7 @@ def _visible(locator: Any) -> bool:
 def _request_result(page: Any, form: Any, button: Any) -> str:
     """Require a resend countdown, not temporary disablement; failure wins."""
     for check in range(26):
-        if _visible(page.locator(AJ_DIALOG_SELECTOR)):
+        if verification_dialog_visible(page):
             return "ADDITIONAL_VERIFICATION_REQUIRED"
         if _visible(page.get_by_text("发送验证码失败", exact=False)):
             return "EMAIL_SEND_FAILED"
@@ -156,6 +156,8 @@ def attempt_password_email_login(
     polls = 0
     observation = AuthObservation(AuthStatus.LOGIN_REQUIRED, AuthSignals())
     try:
+        if verification_dialog_visible(page):
+            raise EmailLoginError("ADDITIONAL_VERIFICATION_REQUIRED")
         observation = prepare_login_page_for_auth_method(page, stage_reporter=_stage)
         if observation.status == AuthStatus.AUTHENTICATED:
             return observation
@@ -196,6 +198,8 @@ def attempt_password_email_login(
             print("EMAIL_IMAP_BASELINE_RECORDED=true")
             # The reader compares this timestamp at RFC Date's whole-second precision.
             requested_at = (clock or (lambda: datetime.now(timezone.utc)))()
+            if verification_dialog_visible(page):
+                raise EmailLoginError("ADDITIONAL_VERIFICATION_REQUIRED")
             if before_request is not None:
                 before_request()
             requests += 1
