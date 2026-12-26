@@ -879,6 +879,20 @@ def test_dynamic_login_never_retries_when_slider_appears(
     assert not any(event[0] == "wait_for_otp" for event in events)
 
 
+def test_unattended_phone_checks_challenge_before_reserving_or_sending(monkeypatch):
+    events = []
+    page = RecordingPage(events)
+    install_dynamic_login_mocks(monkeypatch, events)
+    monkeypatch.setattr(authentication, "_find_visible_slider", lambda *args, **kwargs: object())
+    with pytest.raises(authentication.AdditionalVerificationRequiredError):
+        authentication.complete_dynamic_password_login(
+            page, SequencedOtpReader(events, ["482731"]), manual_timeout_seconds=60,
+            allow_manual_slider=False, save_diagnostics=False,
+            before_otp_request=lambda attempt: events.append(("reserved",)),
+        )
+    assert ("reserved",) not in events and ("click", "request") not in events
+
+
 def test_dynamic_login_never_requests_when_imap_baseline_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1851,6 +1865,24 @@ def test_visible_slider_in_iframe_waits_for_manual_completion(
 
     assert events == [("hidden", "60000")]
     assert "需要人工完成一次滑块" in capsys.readouterr().out
+
+
+def test_visible_aj_dialog_stops_unattended_phone_flow() -> None:
+    class Page:
+        def locator(self, selector):
+            return self.Slider(selector)
+
+        class Slider:
+            def __init__(self, selector):
+                self.selector = selector
+            def count(self):
+                return int(self.selector == ".ajc-dialog")
+            def is_visible(self):
+                return True
+    with pytest.raises(authentication.AdditionalVerificationRequiredError):
+        authentication._wait_for_slider_if_present(
+            Page(), 1, detection_timeout_seconds=0, allow_manual_completion=False
+        )
 
 
 def test_absent_slider_continues_without_waiting() -> None:

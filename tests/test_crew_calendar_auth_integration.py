@@ -1078,6 +1078,7 @@ def test_cloud_fallback_uses_fixed_qq_imap_and_secret_phone(
     assert captured["allow_manual_slider"] is False
     assert captured["save_diagnostics"] is False
     assert captured["expected_otp_length"] == 6
+    assert captured["max_otp_attempts"] == 1
     assert callable(captured["before_otp_request"])
 
 

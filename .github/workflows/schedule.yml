@@ -31,6 +31,7 @@ jobs:
       - name: Bootstrap repository from GitHub API
         id: bootstrap
         env:
+          CREW_ARCHIVE_CACHE: C:\crew-calendar-data\archive-cache
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -273,10 +274,55 @@ jobs:
             "--root", $env:GITHUB_WORKSPACE,
             "--github-output", $env:GITHUB_OUTPUT,
             "--status-prefix", "ICS_API",
+            "--expected-main-sha", "${{ steps.bootstrap.outputs.bootstrap_main_sha }}",
             "--files"
           ) + $candidateFiles
           python @publisherArgs
           exit $LASTEXITCODE
+
+      - name: Report calendar outcome
+        if: ${{ always() }}
+        env:
+          BOOTSTRAP_RESULT: ${{ steps.bootstrap.outcome }}
+          BOOTSTRAP_ERROR: ${{ steps.bootstrap.outputs.archive_error }}
+          AUTH_RESULT: ${{ steps.scraper.outputs.auth_status }}
+          PUBLISH_RESULT: ${{ steps.ics_publish.outcome }}
+          ICS_RESULT: ${{ steps.ics_publish.outputs.publish_status }}
+          ICS_SHA: ${{ steps.ics_publish.outputs.commit_sha }}
+          ICS_FILES: ${{ steps.ics_publish.outputs.changed_files }}
+          LAST_UPDATE_FILE: C:\crew-calendar-data\calendar-last-published.json
+        run: |
+          $result = if ($env:BOOTSTRAP_RESULT -ne 'success') {
+            if ($env:BOOTSTRAP_ERROR -eq 'NETWORK') { 'BOOTSTRAP_NETWORK_ERROR' } else { 'BOOTSTRAP_FAILED' }
+          } elseif (!$env:AUTH_RESULT) { 'RUNTIME_FAILED' }
+          elseif ($env:AUTH_RESULT -eq 'AUTH_DEFERRED_OTP_COOLDOWN') { 'AUTH_COOLDOWN' }
+          elseif ($env:AUTH_RESULT -ne 'AUTHENTICATED') { $env:AUTH_RESULT }
+          elseif ($env:ICS_RESULT -eq 'MAIN_MOVED') { 'MAIN_MOVED' }
+          elseif ($env:PUBLISH_RESULT -eq 'skipped') { 'PROCESSING_FAILED' }
+          elseif ($env:PUBLISH_RESULT -ne 'success') { 'PUBLISH_FAILED' }
+          elseif ($env:ICS_RESULT -eq 'NO_CHANGES') { 'NO_CHANGES' }
+          elseif ($env:ICS_RESULT -ne 'PUBLISHED' -or $env:ICS_SHA -notmatch '^[0-9a-f]{40}$') { 'PUBLISH_FAILED' }
+          elseif ($env:ICS_FILES -notmatch '(?:^|,)(?:crew_schedule|flight|positioning|training|ferry|other)\.ics(?:,|$)') { 'NO_CALENDAR_CHANGES' }
+          else { 'PUBLISHED' }
+
+          $last = 'UNKNOWN'
+          $path = $env:LAST_UPDATE_FILE
+          try {
+            if ($result -eq 'PUBLISHED') {
+              $last = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+              $record = @{published_utc=$last; commit=$env:ICS_SHA} | ConvertTo-Json -Compress
+              [IO.File]::WriteAllText("$path.tmp", $record)
+              [IO.File]::Move("$path.tmp", $path, $true)
+            } elseif (Test-Path -LiteralPath $path) {
+              $record = [IO.File]::ReadAllText($path) | ConvertFrom-Json
+              if ($record.commit -match '^[0-9a-f]{40}$') {
+                $last = ([datetimeoffset]$record.published_utc).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ')
+              }
+            }
+          } catch { Write-Warning 'CALENDAR_TIMESTAMP_STATE_ERROR' }
+          $lines = @("CALENDAR_RESULT=$result", "LAST_CALENDAR_PUBLISHED_UTC=$last")
+          $lines | ForEach-Object { Write-Host $_ }
+          $lines -join "`n`n" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Send authentication status notification
         id: auth_notification

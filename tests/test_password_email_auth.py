@@ -1,5 +1,5 @@
 import inspect
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -125,6 +125,10 @@ class Page:
         self.url = calendar.MISSION_URL
 
     def locator(self, selector):
+        if selector == ".ajc-dialog":
+            return Collection(Element()) if self.result == "challenge" else Collection()
+        if selector == "#err1:not(:empty)":
+            return Collection(Element()) if self.result == "server_rejected" else Collection()
         assert selector in (email_auth.PASSWORD_FORM_SELECTOR,
                             email_auth.PASSWORD_LOGIN_TAB_SELECTOR)
         return Collection(self.form if selector == email_auth.PASSWORD_FORM_SELECTOR else self.tab)
@@ -345,7 +349,7 @@ def test_failed_or_ambiguous_request_never_polls_mailbox(result, capsys):
     observation = email_auth.attempt_password_email_login(page, reader_factory=lambda: reader)
     assert observation.status == AuthStatus.LOGIN_REQUIRED
     assert reader.polls == 0
-    assert page.events.count("send") == (1 if result == "disabled" else 2)
+    assert page.events.count("send") == 1
     output = capsys.readouterr().out
     assert "EMAIL_OTP_REQUEST_ACCEPTED=false" in output
     assert "EMAIL_OTP_REQUEST_ACCEPTED=true" not in output
@@ -380,28 +384,121 @@ def test_temporarily_disabled_then_send_failure_never_polls_mailbox(capsys):
     assert "EMAIL_IMAP_READS=0" in output
 
 
-def test_failed_requests_call_original_phone_exactly_once_after_fresh_navigation(monkeypatch):
+def test_pre_request_failure_calls_original_phone_once_after_fresh_navigation(monkeypatch, tmp_path):
     page = Page(("none",))
+    monkeypatch.delenv("CREW_PASSWORD")
     reader = Reader(page)
     monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
     phone = Mock(return_value=AUTHENTICATED)
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
-    control = Path("auth-control.json")
+    control = tmp_path / "auth-control.json"
     now = datetime(2026, 9, 13, tzinfo=timezone.utc)
     assert entry.email_first_then_original_phone(page, auth_control_path=control, now=now) == AUTHENTICATED
     phone.assert_called_once_with(page, auth_control_path=control, now=now)
     assert page.events[-1] == "fresh-login-entry"
-    assert page.events.count("send") == 2
+    assert page.events.count("send") == 0
     assert reader.polls == 0
 
 
-def test_email_success_never_calls_phone_even_with_existing_phone_cooldown(monkeypatch, capsys):
+@pytest.mark.parametrize("result,reason", [
+    ("challenge", "ADDITIONAL_VERIFICATION_REQUIRED"),
+    ("none", "EMAIL_COUNTDOWN_NOT_CONFIRMED"),
+    ("server_rejected", "EMAIL_SERVER_REJECTED"),
+    ("failure", "EMAIL_SEND_FAILED"),
+])
+def test_no_resend_or_phone_after_email_attempt(monkeypatch, tmp_path, capsys, result, reason):
+    control = tmp_path / "control.json"
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    page = Page((result,))
+    reader = Reader(page)
+    phone = Mock()
+    monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
+    original = page.form.request.action
+    def send():
+        assert calendar._otp_cooldown_active(control, now=now)
+        original()
+    page.form.request.action = send
+    observation = entry.email_first_then_original_phone(page, auth_control_path=control, now=now)
+    assert observation.status == (AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED
+                                  if result == "challenge" else AuthStatus.LOGIN_REQUIRED)
+    assert reason in capsys.readouterr().out
+    assert page.events.count("send") == 1 and reader.polls == 0
+    assert calendar._read_auth_control_state(control)["last_otp_result"] == "FAILED"
+    before = list(page.events)
+    assert entry.email_first_then_original_phone(
+        page, auth_control_path=control, now=now+timedelta(hours=23, minutes=59)
+    ).status == AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
+    assert page.events == before
+    phone.assert_not_called()
+
+
+@pytest.mark.parametrize("stage", ["initial", "baseline", "fallback"])
+def test_existing_challenge_stops_before_either_request(monkeypatch, tmp_path, stage):
+    page, frame = Page(), Page()
+    page.frames = [page, frame]
+    reader = Reader(page)
+    phone = Mock(return_value=AUTHENTICATED)
+    monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
+
+    def challenge():
+        frame.result = "challenge"
+        return 7
+
+    if stage == "initial":
+        challenge()
+    elif stage == "baseline":
+        monkeypatch.setattr(reader, "current_max_uid", challenge)
+    else:
+        def fail_before_request(*args, **kwargs):
+            challenge()
+            return LOGIN_REQUIRED
+        monkeypatch.setattr(entry, "attempt_password_email_login", fail_before_request)
+    control = tmp_path / "auth-control.json"
+    result = entry.email_first_then_original_phone(page, auth_control_path=control)
+    assert result.status == AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED
+    assert "send" not in page.events and "fresh-login-entry" not in page.events
+    assert not control.exists() and not reader.polls
+    phone.assert_not_called()
+
+
+def test_phone_reservation_blocks_email_until_expiry(monkeypatch, tmp_path):
+    control = tmp_path / "control.json"
+    now = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    calendar._write_auth_control_state(control, requested_at=now, result="FAILED")
+    page = Page()
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: Reader(page))
+    assert entry.email_first_then_original_phone(page, auth_control_path=control, now=now).status == AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
+    assert not page.events
+    assert entry.email_first_then_original_phone(page, auth_control_path=control, now=now+timedelta(hours=24)) == AUTHENTICATED
+    assert calendar._read_auth_control_state(control)["last_otp_result"] == "AUTHENTICATED"
+
+
+@pytest.mark.parametrize("damaged", [
+    "{",
+    '{"format":"' + calendar.AUTH_CONTROL_FORMAT + '","last_otp_request_at":"2026-01-01"}',
+])
+def test_damaged_control_never_triggers_login(monkeypatch, tmp_path, damaged):
+    control = tmp_path / "control.json"
+    control.write_text(damaged)
+    email, phone = Mock(return_value=LOGIN_REQUIRED), Mock(return_value=LOGIN_REQUIRED)
+    monkeypatch.setattr(entry, "attempt_password_email_login", email)
+    monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
+    assert entry.email_first_then_original_phone(Page(), auth_control_path=control).status == AuthStatus.PAGE_CHANGED_OR_UNKNOWN
+    email.assert_not_called()
+    phone.assert_not_called()
+    assert control.read_text() == damaged
+    assert calendar._otp_cooldown_active(control)
+
+
+def test_email_success_never_calls_phone(monkeypatch, capsys, tmp_path):
     page = Page()
     reader = Reader(page)
     monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
     phone = Mock()
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
-    assert entry.email_first_then_original_phone(page, auth_control_path=Path("cooldown.json")) == AUTHENTICATED
+    assert entry.email_first_then_original_phone(page, auth_control_path=tmp_path / "cooldown.json") == AUTHENTICATED
     phone.assert_not_called()
     output = capsys.readouterr().out
     assert "OTP_REQUESTS=0\nIMAP_READS=0" in output
@@ -510,7 +607,7 @@ def test_session_valid_wrapper_keeps_both_otp_routes_unused(monkeypatch, tmp_pat
 
 def test_phone_cooldown_and_failure_returned_unchanged(monkeypatch):
     page = Page()
-    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page: LOGIN_REQUIRED)
+    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page, **kw: LOGIN_REQUIRED)
     for status in (AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN, AuthStatus.LOGIN_REQUIRED_DYNAMIC_OTP):
         phone_result = AuthObservation(status, AuthSignals())
         phone = Mock(return_value=phone_result)
@@ -540,7 +637,7 @@ def test_email_success_uses_existing_persistent_profile_and_backup(monkeypatch, 
     monkeypatch.setattr(calendar, "_load_local_auth_backup", lambda _path: None)
     monkeypatch.setattr(calendar, "navigate_and_probe", lambda *_args, **_kwargs: LOGIN_REQUIRED)
     monkeypatch.setattr(calendar, "_recover_persistent_authentication", lambda *_args, **_kwargs: LOGIN_REQUIRED)
-    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page: AUTHENTICATED)
+    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page, **kw: AUTHENTICATED)
     phone = Mock()
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", phone)
 
@@ -573,7 +670,7 @@ def test_email_and_phone_failure_preserves_last_good_ics(monkeypatch, tmp_path, 
     for filename in ("flight.ics", "crew_schedule.ics"):
         (tmp_path / filename).write_bytes(b"last-good-calendar")
     monkeypatch.setattr(calendar, "navigate_and_probe", lambda *_args, **_kwargs: LOGIN_REQUIRED)
-    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page: LOGIN_REQUIRED)
+    monkeypatch.setattr(entry, "attempt_password_email_login", lambda _page, **kw: LOGIN_REQUIRED)
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN",
                         Mock(return_value=AuthObservation(phone_status, AuthSignals())))
     snapshot = Mock()
