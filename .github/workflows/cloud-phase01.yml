@@ -1,0 +1,51 @@
+name: Cloud Phase 01 - public connectivity only
+on:
+  push:
+    branches: ['phase01/cloud-connectivity-20261227']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check public endpoints without authentication
+        run: |
+          python3 -I -B - <<'PY'
+          import http.client, os, socket, ssl, time
+          assert os.getenv("RUNNER_ENVIRONMENT") == "github-hosted"
+          tls = ssl.create_default_context()
+          def public(host, path, login=False):
+              c = http.client.HTTPSConnection(host, timeout=12, context=tls)
+              try:
+                  c.request("GET", path, headers={"User-Agent":"crew-calendar-public-connectivity"})
+                  r = c.getresponse()
+                  if r.status != 200:
+                      return f"STOP_HTTP_{r.status}"
+                  if not login:
+                      return "HTTP_200"
+                  body = r.read(524288)
+                  if b"btnGetNetworkCode" not in body:
+                      return "STOP_HTTP_200_UNCONFIRMED_PAGE"
+                  if b"openAjCaptcha" in body:
+                      return "HTTP_200_LOGIN_UI_CHALLENGE_PRESENT_STOP"
+                  return "HTTP_200_LOGIN_UI_STOP"
+              finally:
+                  c.close()
+          def mailbox():
+              with socket.create_connection(("imap.qq.com", 993), timeout=12) as raw:
+                  with tls.wrap_socket(raw,server_hostname="imap.qq.com") as conn:
+                      greeting = conn.makefile("rb").readline(512)
+                      return "TLS_OK_IMAP_GREETING" if greeting.startswith(b"* OK") else "STOP_GREETING_UNCONFIRMED"
+          print("PHASE01 RUNNER=github-hosted")
+          for label, action in [
+              ("GITHUB", lambda: public("api.github.com","/")),
+              ("MAIL", mailbox),
+              ("CAS", lambda: public("cas.9cair.com","/login",True)),
+          ]:
+              t = time.monotonic()
+              try:
+                  status = action()
+              except Exception as exc:
+                  status = type(exc).__name__
+              print(f"PHASE01 {label}={status} ms={round(1000*(time.monotonic()-t))}",flush=True)
+          PY
