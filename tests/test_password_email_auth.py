@@ -125,6 +125,12 @@ class Page:
         self.url = calendar.MISSION_URL
 
     def locator(self, selector):
+        if selector == "#shu-mei-outer, .ajc-dialog":
+            return Collection(Element()) if self.result == "challenge" else Collection()
+        if selector == "#err1":
+            error = Element()
+            error.text = {"limit": "操作过于频繁，请稍后再试", "rejected": "private-message"}.get(self.result, "")
+            return Collection(error) if error.text else Collection()
         assert selector in (email_auth.PASSWORD_FORM_SELECTOR,
                             email_auth.PASSWORD_LOGIN_TAB_SELECTOR)
         return Collection(self.form if selector == email_auth.PASSWORD_FORM_SELECTOR else self.tab)
@@ -380,20 +386,42 @@ def test_temporarily_disabled_then_send_failure_never_polls_mailbox(capsys):
     assert "EMAIL_IMAP_READS=0" in output
 
 
-def test_production_email_only_failure_reserves_cooldown_without_phone(monkeypatch, tmp_path):
+@pytest.mark.parametrize("result,reason", [
+    ("none", "EMAIL_COUNTDOWN_NOT_CONFIRMED"),
+    ("failure", "EMAIL_SEND_FAILED"),
+    ("limit", "EMAIL_SERVER_RATE_LIMIT"),
+    ("challenge", "ADDITIONAL_VERIFICATION_REQUIRED"),
+    ("rejected", "EMAIL_SERVER_REJECTED"),
+])
+def test_production_email_only_once_and_no_local_day_lock(monkeypatch, tmp_path, capsys, result, reason):
     monkeypatch.setenv("CREW_EMAIL_ONLY", "1")
     control = tmp_path / "control.json"
     now = datetime(2026, 12, 28, tzinfo=timezone.utc)
-    page = Page(("none",))
+    calendar._write_auth_control_state(control, requested_at=now, result="REQUESTED")
+    page = Page((result,))
     reader = Reader(page)
     monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
     monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", lambda *a, **k: pytest.fail("phone"))
     def attempt():
         return entry.email_first_then_original_phone(page, auth_control_path=control, now=now)
-    assert attempt().status == AuthStatus.LOGIN_REQUIRED
-    assert calendar._otp_cooldown_active(control, now=now)
-    assert attempt().status == AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
+    expected = AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED if result == "challenge" else AuthStatus.LOGIN_REQUIRED
+    assert attempt().status == expected
     assert page.events.count("send") == 1 and reader.polls == 0
+    output = capsys.readouterr().out
+    assert "EMAIL_LOGIN_FAILURE_REASON=" + reason in output
+    assert "private-message" not in output
+
+
+@pytest.mark.parametrize("condition", ["challenge", "limit"])
+def test_existing_company_restriction_stops_before_send(monkeypatch, tmp_path, condition):
+    monkeypatch.setenv("CREW_EMAIL_ONLY", "1")
+    page = Page()
+    page.result = condition
+    reader = Reader(page)
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
+    observation = entry.email_first_then_original_phone(page, auth_control_path=tmp_path / "control.json")
+    assert observation.status != AuthStatus.AUTHENTICATED
+    assert "send" not in page.events and "fresh-login-entry" not in page.events
 
 
 def test_failed_requests_call_original_phone_exactly_once_after_fresh_navigation(monkeypatch):
