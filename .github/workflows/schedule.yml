@@ -31,6 +31,7 @@ jobs:
       - name: Bootstrap repository from GitHub API
         id: bootstrap
         env:
+          CREW_ARCHIVE_CACHE: C:\crew-calendar-data\archive-cache
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
