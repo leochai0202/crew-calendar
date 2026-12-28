@@ -106,19 +106,48 @@ def _visible(locator: Any) -> bool:
     return any(locator.nth(i).is_visible() for i in range(locator.count()))
 
 
-def email_request_accepted(page: Any, form: Any, button: Any) -> bool:
+def _visible_restriction(page: Any) -> str:
+    # Only report fixed categories. CAS messages may include personal data.
+    for frame in getattr(page, "frames", None) or [page]:
+        if _visible(frame.locator("#shu-mei-outer, .ajc-dialog")):
+            return "ADDITIONAL_VERIFICATION_REQUIRED"
+    errors = page.locator("#err1")
+    for i in range(errors.count()):
+        error = errors.nth(i)
+        if not error.is_visible():
+            continue
+        message = (error.text_content(timeout=1_000) or "").strip()
+        if re.search(r"频繁|次数上限|超过限制|too many requests", message, re.I):
+            return "EMAIL_SERVER_RATE_LIMIT"
+        if re.search(r"人机验证|安全验证|滑块验证", message):
+            return "ADDITIONAL_VERIFICATION_REQUIRED"
+        if "发送验证码失败" in message:
+            return "EMAIL_SEND_FAILED"
+        if message:
+            return "EMAIL_SERVER_REJECTED"
+    return ""
+
+
+def _request_result(page: Any, form: Any, button: Any) -> str:
     """Require a resend countdown, not temporary disablement; failure wins."""
     for check in range(26):
+        restriction = _visible_restriction(page)
+        if restriction:
+            return restriction
         if _visible(page.get_by_text("发送验证码失败", exact=False)):
-            return False
+            return "EMAIL_SEND_FAILED"
         button_text = button.text_content(timeout=1_000) or ""
         button_value = button.get_attribute("value") or ""
         if (COUNTDOWN_RE.search(button_text + button_value)
                 or _visible(form.get_by_text(COUNTDOWN_RE))):
-            return True
+            return "ACCEPTED"
         if check < 25:
             page.wait_for_timeout(200)
-    return False
+    return "EMAIL_COUNTDOWN_NOT_CONFIRMED"
+
+
+def email_request_accepted(page: Any, form: Any, button: Any) -> bool:
+    return _request_result(page, form, button) == "ACCEPTED"
 
 
 def clear_password_email_inputs(page: Any) -> None:
@@ -139,7 +168,7 @@ def attempt_password_email_login(
     *,
     reader_factory: Callable[[], SpringAirEmailOtpReader] | None = None,
     clock: Callable[[], datetime] | None = None,
-    reserve_once: Callable[[], None] | None = None,
+    single_request: bool = False,
 ) -> AuthObservation:
     reader = None
     requests = 0
@@ -175,7 +204,10 @@ def attempt_password_email_login(
         print("AUTH_METHOD=PASSWORD_EMAIL_OTP")
         reader = (reader_factory or SpringAirEmailOtpReader.from_environment)()
 
-        for _ in range(1 if reserve_once else MAX_EMAIL_REQUESTS):
+        for _ in range(1 if single_request else MAX_EMAIL_REQUESTS):
+            restriction = _visible_restriction(page)
+            if restriction:
+                raise EmailLoginError(restriction)
             if not request_button.is_enabled():
                 raise EmailLoginError("EMAIL_REQUEST_BUTTON_NOT_READY")
             # Baseline is metadata-only. No BODY.PEEK/poll until accepted=true.
@@ -184,13 +216,17 @@ def attempt_password_email_login(
             print("EMAIL_IMAP_BASELINE_RECORDED=true")
             # The reader compares this timestamp at RFC Date's whole-second precision.
             requested_at = (clock or (lambda: datetime.now(timezone.utc)))()
-            if reserve_once:
-                reserve_once()
+            restriction = _visible_restriction(page)
+            if restriction:
+                raise EmailLoginError(restriction)
             requests += 1
             request_button.click(timeout=5_000)
-            accepted = email_request_accepted(page, form, request_button)
+            result = _request_result(page, form, request_button)
+            accepted = result == "ACCEPTED"
             print(f"EMAIL_OTP_REQUEST_ACCEPTED={str(accepted).lower()}")
             if not accepted:
+                if single_request or result not in ("EMAIL_COUNTDOWN_NOT_CONFIRMED", "EMAIL_SEND_FAILED"):
+                    raise EmailLoginError(result)
                 continue
             polls += 1
             code = reader.wait_for_new_otp(baseline_uid, not_before=requested_at)
@@ -213,6 +249,9 @@ def attempt_password_email_login(
     except Exception as exc:
         reason = str(exc) if isinstance(exc, EmailLoginError) else "EMAIL_LOGIN_SAFE_FAILURE"
         print(f"EMAIL_LOGIN_FAILURE_REASON={reason}")
+        if reason == "ADDITIONAL_VERIFICATION_REQUIRED":
+            return AuthObservation(AuthStatus.ADDITIONAL_VERIFICATION_REQUIRED,
+                                   AuthSignals(additional_verification=True))
         return AuthObservation(AuthStatus.LOGIN_REQUIRED, observation.signals)
     finally:
         clear_password_email_inputs(page)
