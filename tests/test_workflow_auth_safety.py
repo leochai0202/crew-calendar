@@ -298,7 +298,6 @@ def test_schedule_only_keeps_three_calendar_updates() -> None:
     for secret_name in (
         "CREW_USERNAME",
         "CREW_PASSWORD",
-        "CREW_PHONE",
         "IMAP_EMAIL",
         "IMAP_AUTH_CODE",
         "GMAIL_SMTP_USER",
@@ -397,6 +396,9 @@ def test_schedule_maps_auth_status_and_gates_clean_and_commit() -> None:
     assert workflow.count(gate) == 2
     assert 'if ($authStatus -eq "AUTH_DEFERRED_OTP_COOLDOWN")' in workflow
     assert "CALENDAR_UPDATE=SKIPPED_PRESERVE_LAST_GOOD" in workflow
+    assert "CREW_PHONE" not in workflow
+    assert 'CREW_EMAIL_ONLY: "1"' in workflow
+    assert "exit 0" not in workflow.split("CALENDAR_UPDATE=SKIPPED_PRESERVE_LAST_GOOD")[1].split("exit $exitCode")[0]
 
 
 def test_schedule_has_no_remote_actions_or_diagnostic_uploads() -> None:

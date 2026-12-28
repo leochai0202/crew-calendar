@@ -249,8 +249,11 @@ def test_workflow_order_is_nonblocking_and_has_no_credentials():
     publish = workflow.split("- name: Publish ICS files through GitHub API", 1)[1].split("- name:", 1)[0]
     assert '-Filter "*.ics"' in publish and "github_api_publish.py" in publish
     assert "flighty_subscription" not in publish
-    google = workflow.split("- name: Sync Flighty Google Calendar", 1)[1]
+    google, result = workflow.split("- name: Sync Flighty Google Calendar", 1)[1].split("- name: Verify calendar delivery", 1)
     assert "flighty_subscription" not in google
+    assert "steps.flighty_subscription.outcome != 'success'" in result
+    assert "steps.flighty_sync.outcome != 'success'" in result
+    assert "exit 1" in result
 
 
 @pytest.mark.parametrize("entry", [

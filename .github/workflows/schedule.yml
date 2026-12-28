@@ -186,7 +186,7 @@ jobs:
           CREW_STORAGE_STATE_B64: ${{ secrets.CREW_STORAGE_STATE_B64 }}
           CREW_USERNAME: ${{ secrets.CREW_USERNAME }}
           CREW_PASSWORD: ${{ secrets.CREW_PASSWORD }}
-          CREW_PHONE: ${{ secrets.CREW_PHONE }}
+          CREW_EMAIL_ONLY: "1"
           IMAP_EMAIL: ${{ secrets.IMAP_EMAIL }}
           IMAP_AUTH_CODE: ${{ secrets.IMAP_AUTH_CODE }}
           CREW_PERSISTENT_PROFILE_DIR: C:\crew-calendar-data\browser-profile
@@ -215,7 +215,6 @@ jobs:
             Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           if ($authStatus -eq "AUTH_DEFERRED_OTP_COOLDOWN") {
             Write-Host "CALENDAR_UPDATE=SKIPPED_PRESERVE_LAST_GOOD"
-            exit 0
           }
           exit $exitCode
 
@@ -356,9 +355,22 @@ jobs:
               $env:PYTHONPATH = "$flightyDependencies$([IO.Path]::PathSeparator)$env:PYTHONPATH"
             }
           }
+          else {
+            Write-Host "::error::FLIGHTY_SYNC=SKIPPED_NOT_CONFIGURED"
+            exit 1
+          }
           python -B sync_flighty_google_calendar.py
           $syncExitCode = $LASTEXITCODE
           if ($syncExitCode -ne 0) {
             Write-Host "::warning title=Flighty sync::FLIGHTY_SYNC=ERROR; published ICS remains unchanged"
           }
           exit $syncExitCode
+
+      - name: Verify calendar delivery
+        if: >-
+          ${{ !cancelled() && steps.ics_publish.outcome == 'success' &&
+              (steps.flighty_subscription.outcome != 'success' ||
+               steps.flighty_sync.outcome != 'success') }}
+        run: |
+          Write-Host "::error::CALENDAR_UPDATE=FLIGHTY_INCOMPLETE"
+          exit 1
