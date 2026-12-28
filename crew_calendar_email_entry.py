@@ -1,6 +1,7 @@
 """Thin production entry: existing session recovery, email first, original phone fallback."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,19 @@ _ORIGINAL_DYNAMIC_PHONE_LOGIN = calendar.attempt_cloud_dynamic_password_login
 def email_first_then_original_phone(
     page: Any, *, auth_control_path: Path | None = None, now: datetime | None = None,
 ) -> AuthObservation:
+    if os.environ.get("CREW_EMAIL_ONLY") == "1":
+        if auth_control_path is None:
+            return AuthObservation(AuthStatus.LOGIN_REQUIRED, AuthSignals())
+        if calendar._otp_cooldown_active(auth_control_path, now=now):
+            return AuthObservation(AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN, AuthSignals())
+
+        def reserve_once():
+            # Record before clicking: even a lost response can represent a sent code.
+            calendar._write_auth_control_state(
+                auth_control_path, requested_at=now or calendar._utc_now(), result="REQUESTED"
+            )
+
+        return attempt_password_email_login(page, reserve_once=reserve_once)
     observation = attempt_password_email_login(page)
     if observation.status == AuthStatus.AUTHENTICATED:
         # Email returns through run()'s unchanged profile/backup persistence.

@@ -380,6 +380,22 @@ def test_temporarily_disabled_then_send_failure_never_polls_mailbox(capsys):
     assert "EMAIL_IMAP_READS=0" in output
 
 
+def test_production_email_only_failure_reserves_cooldown_without_phone(monkeypatch, tmp_path):
+    monkeypatch.setenv("CREW_EMAIL_ONLY", "1")
+    control = tmp_path / "control.json"
+    now = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    page = Page(("none",))
+    reader = Reader(page)
+    monkeypatch.setattr(email_auth.SpringAirEmailOtpReader, "from_environment", lambda: reader)
+    monkeypatch.setattr(entry, "_ORIGINAL_DYNAMIC_PHONE_LOGIN", lambda *a, **k: pytest.fail("phone"))
+    def attempt():
+        return entry.email_first_then_original_phone(page, auth_control_path=control, now=now)
+    assert attempt().status == AuthStatus.LOGIN_REQUIRED
+    assert calendar._otp_cooldown_active(control, now=now)
+    assert attempt().status == AuthStatus.AUTH_DEFERRED_OTP_COOLDOWN
+    assert page.events.count("send") == 1 and reader.polls == 0
+
+
 def test_failed_requests_call_original_phone_exactly_once_after_fresh_navigation(monkeypatch):
     page = Page(("none",))
     reader = Reader(page)

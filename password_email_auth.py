@@ -139,6 +139,7 @@ def attempt_password_email_login(
     *,
     reader_factory: Callable[[], SpringAirEmailOtpReader] | None = None,
     clock: Callable[[], datetime] | None = None,
+    reserve_once: Callable[[], None] | None = None,
 ) -> AuthObservation:
     reader = None
     requests = 0
@@ -174,7 +175,7 @@ def attempt_password_email_login(
         print("AUTH_METHOD=PASSWORD_EMAIL_OTP")
         reader = (reader_factory or SpringAirEmailOtpReader.from_environment)()
 
-        for _ in range(MAX_EMAIL_REQUESTS):
+        for _ in range(1 if reserve_once else MAX_EMAIL_REQUESTS):
             if not request_button.is_enabled():
                 raise EmailLoginError("EMAIL_REQUEST_BUTTON_NOT_READY")
             # Baseline is metadata-only. No BODY.PEEK/poll until accepted=true.
@@ -183,6 +184,8 @@ def attempt_password_email_login(
             print("EMAIL_IMAP_BASELINE_RECORDED=true")
             # The reader compares this timestamp at RFC Date's whole-second precision.
             requested_at = (clock or (lambda: datetime.now(timezone.utc)))()
+            if reserve_once:
+                reserve_once()
             requests += 1
             request_button.click(timeout=5_000)
             accepted = email_request_accepted(page, form, request_button)
