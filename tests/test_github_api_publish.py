@@ -170,6 +170,17 @@ def test_approved_non_ics_file_can_be_published(
     assert result.changed_files == (name,)
 
 
+def test_cloud_snapshot_already_stale_before_first_ref_read(tmp_path: Path) -> None:
+    client = FakeGitHubClient({})
+    (tmp_path / "flight.ics").write_bytes(b"not to publish")
+    result = publisher.publish_files(
+        client, repository=REPOSITORY, branch="main", message="cloud",
+        root=tmp_path, candidate_files=["flight.ics"], expected_main_sha=MOVED_SHA,
+    )
+    assert result.status == "MAIN_MOVED"
+    assert [call[0] for call in client.calls] == ["GET"]
+
+
 def test_main_moved_creates_no_ref_patch(tmp_path: Path) -> None:
     client = FakeGitHubClient(
         {"flight.ics": b"old"},

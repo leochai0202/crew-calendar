@@ -318,6 +318,7 @@ def publish_files(
     message: str,
     root: Path,
     candidate_files: Iterable[str | Path],
+    expected_main_sha: str | None = None,
 ) -> PublishResult:
     _validate_repository(repository)
     if not re.fullmatch(r"[A-Za-z0-9._/-]+", branch) or branch.startswith("/"):
@@ -334,6 +335,8 @@ def publish_files(
     base_sha = _nested_string(ref, "object", "sha")
     if not base_sha:
         raise GitHubApiError("main ref response did not contain a commit SHA")
+    if expected_main_sha is not None and base_sha != expected_main_sha:
+        return PublishResult(status="MAIN_MOVED", base_sha=expected_main_sha)
     commit = client.request_json(
         "GET", _api_path(repository, f"/git/commits/{base_sha}")
     )
@@ -639,6 +642,7 @@ def main(argv: list[str] | None = None) -> int:
                 message=args.message,
                 root=Path(args.root),
                 candidate_files=args.files,
+                expected_main_sha=args.expected_main_sha or None,
             )
         print(f"BASE_MAIN_SHA={result.base_sha}")
         print(f"GITHUB_API_PUBLISH={result.status}")

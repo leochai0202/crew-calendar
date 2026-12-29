@@ -1,0 +1,94 @@
+# Inactive candidate, not a second production schedule. Do not install alongside
+# the Windows writer. Default and manual dispatch are read-only verification.
+name: Calendar cloud candidate
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 1 * * *'
+    - cron: '17 7 * * *'
+    - cron: '27 13 * * *'
+
+permissions:
+  contents: read
+concurrency:
+  group: crew-calendar
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            crew_agents
+            config
+            tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -B cloud_calendar.py
+      - run: python -B -m pytest tests/test_cloud_calendar.py --tb=no
+
+  update:
+    if: >-
+      github.repository == 'leochai0202/crew-calendar' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' &&
+      vars.CALENDAR_CLOUD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            crew_agents
+            config
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare temporary Chromium
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install chromium
+      - name: Stage calendars once
+        env:
+          CREW_USERNAME: ${{ secrets.CREW_USERNAME }}
+          CREW_PASSWORD: ${{ secrets.CREW_PASSWORD }}
+          IMAP_EMAIL: ${{ secrets.IMAP_EMAIL }}
+          IMAP_AUTH_CODE: ${{ secrets.IMAP_AUTH_CODE }}
+        run: python -B cloud_calendar.py --stage "$RUNNER_TEMP/calendar-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Publish only from the scheduled revision
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -B github_api_publish.py --repository "$GITHUB_REPOSITORY" \
+            --root "$RUNNER_TEMP/calendar-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --branch main --expected-main-sha "$GITHUB_SHA" \
+            --message "Update crew calendar" \
+            --files crew_schedule.ics flight.ics positioning.ics training.ics ferry.ics other.ics flighty.ics
+      - name: Sync the published snapshot and verify Google readback
+        env:
+          FLIGHTY_GOOGLE_CALENDAR_ID: ${{ secrets.FLIGHTY_GOOGLE_CALENDAR_ID }}
+          FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$FLIGHTY_GOOGLE_CALENDAR_ID" && test -n "$FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON" || exit 1
+          staged="$RUNNER_TEMP/calendar-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cp "$staged/crew_schedule.ics" "$staged/flight.ics" .
+          python -B sync_flighty_google_calendar.py 2>&1 | awk '
+            /^FLIGHTY_FUTURE_CHECK source=[0-9]+ google=[0-9]+ missing=[0-9]+$/ {print; checked=1}
+            /^FLIGHTY_FUTURE_DUPLICATES count=0$/ {print; unique=1}
+            /^FLIGHTY_SYNC=SUCCESS$/ {print; success=1}
+            END {if (!(checked && unique && success)) exit 1}'
+        shell: bash
