@@ -1,22 +1,12 @@
-name: 更新机组日历
-
-on:
-  workflow_dispatch:
-  schedule:
-    # GitHub Actions 使用 UTC
-    # 日历更新：北京时间 09:07 / 15:17 / 21:27
-    - cron: '7 1 * * *'
-    - cron: '17 7 * * *'
-    - cron: '27 13 * * *'
-
+name: Flighty one-time reconciliation
+on: workflow_dispatch
+permissions:
+  contents: read
 concurrency:
   group: crew-calendar
   cancel-in-progress: false
   queue: max
 
-permissions:
-  contents: write
-  actions: write
 
 jobs:
   build:
@@ -114,6 +104,7 @@ jobs:
           }
           Write-Host "BOOTSTRAP_MAIN_SHA=$bootstrapSha"
 
+          if ($bootstrapSha -cne 'b122448c5c45bcd71fc96bbdba3e09a57afdb657') { throw 'main changed' }
           $helperUri = (
             "$apiBase/repos/$env:GITHUB_REPOSITORY/contents/" +
             "scripts/bootstrap_repository.ps1?ref=$bootstrapSha"
@@ -150,228 +141,46 @@ jobs:
             }
           }
 
-      - name: Verify self-hosted runtime
-        run: |
-          $ErrorActionPreference = "Stop"
-          python --version
-          python -c "import playwright, PIL, pytesseract, ics, requests"
-
-      - name: Determine schedule mode
-        id: schedule_mode
-        run: |
-          $ErrorActionPreference = "Stop"
-          $eventName = "${{ github.event_name }}"
-          $scheduledCron = "${{ github.event.schedule }}"
-          $calendarCrons = @(
-            "7 1 * * *",
-            "17 7 * * *",
-            "27 13 * * *"
-          )
-
-          if ($eventName -eq "workflow_dispatch" -or $scheduledCron -in $calendarCrons) {
-            $mode = "CALENDAR_UPDATE"
-            $runScraper = "true"
-          }
-          else {
-            throw "Unsupported schedule trigger"
-          }
-
-          Write-Host "SCHEDULE_MODE=$mode"
-          "mode=$mode" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "run_scraper=$runScraper" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-
-      - name: Run scraper
-        id: scraper
-        if: ${{ steps.schedule_mode.outputs.run_scraper == 'true' }}
-        env:
-          CREW_STORAGE_STATE_B64: ${{ secrets.CREW_STORAGE_STATE_B64 }}
-          CREW_USERNAME: ${{ secrets.CREW_USERNAME }}
-          CREW_PASSWORD: ${{ secrets.CREW_PASSWORD }}
-          CREW_EMAIL_ONLY: "1"
-          IMAP_EMAIL: ${{ secrets.IMAP_EMAIL }}
-          IMAP_AUTH_CODE: ${{ secrets.IMAP_AUTH_CODE }}
-          CREW_PERSISTENT_PROFILE_DIR: C:\crew-calendar-data\browser-profile
-          CREW_AUTH_BACKUP_PATH: C:\crew-calendar-data\auth-backup\crew-auth-session.json
-          CREW_AUTH_CONTROL_PATH: C:\crew-calendar-data\auth-control.json
-          CREW_BROWSER_CHANNEL: msedge
-          HEADLESS: '1'
-          CREW_AUTH_DIAGNOSTIC_PATH: ${{ runner.temp }}\crew-auth-diagnostic.json
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          python crew_calendar_email_entry.py
-          $exitCode = $LASTEXITCODE
-
-          $authStatus = switch ($exitCode) {
-            0 { "AUTHENTICATED" }
-            3 { "LOGIN_REQUIRED" }
-            4 { "ADDITIONAL_VERIFICATION_REQUIRED" }
-            5 { "PAGE_CHANGED_OR_UNKNOWN" }
-            6 { "NETWORK_OR_SITE_ERROR" }
-            7 { "AUTH_DEFERRED_OTP_COOLDOWN" }
-            9 { "LOGIN_REQUIRED_DYNAMIC_OTP" }
-            default { "SCRAPER_ERROR" }
-          }
-
-          "auth_status=$authStatus" |
-            Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          if ($authStatus -eq "AUTH_DEFERRED_OTP_COOLDOWN") {
-            Write-Host "CALENDAR_UPDATE=SKIPPED_PRESERVE_LAST_GOOD"
-          }
-          exit $exitCode
-
-      - name: Clean ICS people lists
-        id: ics_clean
-        if: ${{ steps.scraper.outcome == 'success' && steps.scraper.outputs.auth_status == 'AUTHENTICATED' }}
-        run: |
-          python clean_ics_people.py
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
-
-      - name: Generate Flighty subscription ICS
-        id: flighty_subscription
-        if: >-
-          ${{ steps.scraper.outcome == 'success' &&
-              steps.scraper.outputs.auth_status == 'AUTHENTICATED' &&
-              steps.ics_clean.outcome == 'success' }}
-        continue-on-error: true
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $env:PYTHONIOENCODING = "utf-8"
-          python -B generate_flighty_subscription_ics.py
-          $subscriptionExitCode = $LASTEXITCODE
-          if ($subscriptionExitCode -ne 0) {
-            Write-Host "::warning title=Flighty subscription::Generation failed; last-good feed and main calendar publication preserved"
-          }
-          exit $subscriptionExitCode
-
-      - name: Publish ICS files through GitHub API
-        id: ics_publish
-        if: ${{ steps.scraper.outcome == 'success' && steps.scraper.outputs.auth_status == 'AUTHENTICATED' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $PSNativeCommandUseErrorActionPreference = $false
-          $candidateFiles = @(
-            Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter "*.ics" -File |
-              ForEach-Object { $_.Name }
-          )
-          if (Test-Path -LiteralPath "airport_aliases.json") {
-            $candidateFiles += "airport_aliases.json"
-          }
-          if ($candidateFiles.Count -eq 0) {
-            throw "No approved calendar output files were found"
-          }
-
-          $publisherArgs = @(
-            "github_api_publish.py",
-            "--repository", $env:GITHUB_REPOSITORY,
-            "--branch", "main",
-            "--message", "Update crew calendar",
-            "--root", $env:GITHUB_WORKSPACE,
-            "--github-output", $env:GITHUB_OUTPUT,
-            "--status-prefix", "ICS_API",
-            "--files"
-          ) + $candidateFiles
-          python @publisherArgs
-          exit $LASTEXITCODE
-
-      - name: Send authentication status notification
-        id: auth_notification
-        if: ${{ always() && steps.schedule_mode.outputs.run_scraper == 'true' }}
-        continue-on-error: true
-        env:
-          AUTH_STATUS: ${{ steps.scraper.outputs.auth_status }}
-          GMAIL_SMTP_USER: ${{ secrets.GMAIL_SMTP_USER }}
-          GMAIL_SMTP_APP_PASSWORD: ${{ secrets.GMAIL_SMTP_APP_PASSWORD }}
-          CREW_NOTIFY_EMAIL: ${{ secrets.CREW_NOTIFY_EMAIL }}
-        run: |
-          $authStatus = if ($env:AUTH_STATUS) {
-            $env:AUTH_STATUS
-          } else {
-            "SCRAPER_ERROR"
-          }
-          python crew_auth_notification.py `
-            --auth-status $authStatus `
-            --state-file state/auth_notification_state.json
-          exit $LASTEXITCODE
-
-      - name: Publish authentication notification state through GitHub API
-        if: >-
-          ${{ always() &&
-              steps.schedule_mode.outputs.run_scraper == 'true' &&
-              steps.auth_notification.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $PSNativeCommandUseErrorActionPreference = $false
-          $stateFile = "state/auth_notification_state.json"
-          if (-not (Test-Path -LiteralPath $stateFile)) {
-            exit 0
-          }
-
-          python github_api_publish.py `
-            --repository $env:GITHUB_REPOSITORY `
-            --branch main `
-            --message "Update authentication notification state" `
-            --root $env:GITHUB_WORKSPACE `
-            --status-prefix AUTH_STATE_API `
-            --files $stateFile
-          exit $LASTEXITCODE
-
-      - name: Sync Flighty Google Calendar
-        id: flighty_sync
-        if: >-
-          ${{ !cancelled() &&
-              steps.scraper.outcome == 'success' &&
-              steps.scraper.outputs.auth_status == 'AUTHENTICATED' &&
-              steps.ics_clean.outcome == 'success' &&
-              steps.ics_publish.outcome == 'success' &&
-              (steps.ics_publish.outputs.publish_status == 'PUBLISHED' ||
-               steps.ics_publish.outputs.publish_status == 'NO_CHANGES') }}
-        continue-on-error: true
+      - name: Reconcile verified future segments only
         timeout-minutes: 5
         env:
           FLIGHTY_GOOGLE_CALENDAR_ID: ${{ secrets.FLIGHTY_GOOGLE_CALENDAR_ID }}
           FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $env:PYTHONIOENCODING = "utf-8"
-          if (-not [string]::IsNullOrWhiteSpace($env:FLIGHTY_GOOGLE_CALENDAR_ID) -and
-              -not [string]::IsNullOrWhiteSpace($env:FLIGHTY_GOOGLE_SERVICE_ACCOUNT_JSON)) {
-            python -c "from google.oauth2 import service_account; from google.auth.transport.requests import Request"
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "FLIGHTY_GOOGLE_AUTH_DEPENDENCY=INSTALLING"
-              $flightyDependencies = Join-Path $env:RUNNER_TEMP "flighty-google-auth"
-              python -m pip install --disable-pip-version-check --target $flightyDependencies google-auth
-              if ($LASTEXITCODE -ne 0) {
-                Write-Host "::warning title=Flighty sync::FLIGHTY_SYNC=ERROR; google-auth dependency installation failed"
-                exit $LASTEXITCODE
-              }
-              $env:PYTHONPATH = "$flightyDependencies$([IO.Path]::PathSeparator)$env:PYTHONPATH"
-            }
-          }
-          else {
-            Write-Host "::error::FLIGHTY_SYNC=SKIPPED_NOT_CONFIGURED"
-            exit 1
-          }
-          python -B sync_flighty_google_calendar.py
-          $syncExitCode = $LASTEXITCODE
-          if ($syncExitCode -ne 0) {
-            Write-Host "::warning title=Flighty sync::FLIGHTY_SYNC=ERROR; published ICS remains unchanged"
-          }
-          exit $syncExitCode
-
-      - name: Verify calendar delivery
-        if: >-
-          ${{ !cancelled() && steps.ics_publish.outcome == 'success' &&
-              (steps.flighty_subscription.outcome != 'success' ||
-               steps.flighty_sync.outcome != 'success') }}
-        run: |
-          Write-Host "::error::CALENDAR_UPDATE=FLIGHTY_INCOMPLETE"
-          exit 1
+          $sync = @'
+          import sync_flighty_google_calendar as f, json,hashlib
+          import contextlib,io,os
+          with contextlib.redirect_stdout(io.StringIO()):
+           s=f.read_snapshot(f.ROOT/'crew_schedule.ics',f.Airports.load(f.ROOT),historical_path=f.ROOT/'flight.ics')
+          target=[v for v in s.flights.values() if f.future_event(v.body,s.as_of)]
+          def digest(seq):
+           return hashlib.sha256(json.dumps(sorted((v.key,v.body['summary'],v.body['start']['dateTime'],v.body['end']['dateTime']) for v in seq)).encode()).hexdigest()
+          if len(target)!=6 or digest(target)!='34de0e10376c0ec60ec8a4849faaee0cbd931348aa85ae699de6066cc217beeb':
+           raise SystemExit('Unexpected flight set')
+          client=f.GoogleCalendar({k:os.environ[k] for k in f.REQUIRED_ENV})
+          client.authenticate()
+          client.validate_calendar()
+          before=client.list_owned()
+          plan=f.make_plan(s,before)
+          keys={v.key for v in target}
+          adds=[v for v in plan.create if v.key in keys]
+          print('SYNC_PLAN_ADD',len(adds),'UPDATE 0 DELETE 0')
+          def verify(events,expected):
+           for v in expected:
+            matches=[e for e in events if f.private(e).get('flighty_key')==v.key]
+            if len(matches)!=1 or matches[0]['summary']!=v.body['summary'] or any(f.datetime.fromisoformat(matches[0][k]['dateTime'])!=f.datetime.fromisoformat(v.body[k]['dateTime']) for k in ('start','end')):
+             raise SystemExit('Mirror identity or time mismatch')
+          verify(before,[v for v in target if v not in adds])
+          window={'timeMin':'2026-12-29T00:00:00+08:00','timeMax':'2027-01-03T00:00:00+08:00','singleEvents':'true','maxResults':2500}
+          live=client.api('GET','/events',params=window)
+          if live.get('nextPageToken') or len(live.get('items',[]))!=6-len(adds):
+           raise SystemExit('Unexpected managed or unmanaged event')
+          f.apply_plan(client,f.Plan(create=adds))
+          after=client.list_owned()
+          verify(after,target)
+          if not {(e['id'],e.get('etag')) for e in before}.issubset({(e['id'],e.get('etag')) for e in after}):
+           raise SystemExit('History changed')
+          print('VERIFIED=6 HISTORY_PRESERVED',len(before),'TOTAL',len(after))
+          '@
+          python -B -X utf8 -c $sync
+          exit $LASTEXITCODE
