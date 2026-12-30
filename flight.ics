@@ -3732,7 +3732,7 @@ UID:972e773dc49e59ccd9ccbd8d682eb056@crew-calendar
 SUMMARY:✈️ 9C8885 上海虹桥→贵阳龙洞堡
 DTSTART;TZID=Asia/Shanghai:20261229T171500
 DTEND;TZID=Asia/Shanghai:20261229T200500
-DESCRIPTION:12月29日 周二\n类型：航班\n航班：9C8885\n航线：上海虹桥 → 贵阳龙洞堡\n地点：上海虹桥\n签到：15:30｜上海虹桥\n任务：17:15 - 20:05\n机型：A320｜注册号：B327Z\n\n人员名单：\n• 郑平\n• 何栋栋\n• 段洋硕\n• 徐凡(P\,B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月29日 周二\n类型：航班\n航班：9C8885\n航线：上海虹桥 → 贵阳龙洞堡\n地点：上海虹桥\n签到：15:30｜上海虹桥\n任务：17:15 - 20:05\n机型：A320｜注册号：B327Z\n\n人员名单：\n• 郑平\n• 何栋栋\n• 段洋硕\n• 徐凡(P\,B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:22c86aca0679e003e6fd6b25a37c71d1
 LOCATION:上海虹桥
 BEGIN:VALARM
@@ -3746,7 +3746,7 @@ UID:0530b913ed0cbd6d9aa3c607decc5f1b@crew-calendar
 SUMMARY:✈️ 9C8970 贵阳龙洞堡→扬州泰州
 DTSTART;TZID=Asia/Shanghai:20261229T211500
 DTEND;TZID=Asia/Shanghai:20261229T233500
-DESCRIPTION:12月29日 周二\n类型：航班\n航班：9C8970\n航线：贵阳龙洞堡 → 扬州泰州\n地点：贵阳龙洞堡\n签到：19:40｜贵阳龙洞堡\n任务：21:15 - 23:35\n机型：A320｜注册号：B327Z\n\n人员名单：\n• 郑平\n• 何栋栋\n• 段洋硕\n• 徐凡(P\,B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月29日 周二\n类型：航班\n航班：9C8970\n航线：贵阳龙洞堡 → 扬州泰州\n地点：贵阳龙洞堡\n签到：19:40｜贵阳龙洞堡\n任务：21:15 - 23:35\n机型：A320｜注册号：B327Z\n\n人员名单：\n• 郑平\n• 何栋栋\n• 段洋硕\n• 徐凡(P\,B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:becf983afd18d4d250f6182b4db6c10c
 LOCATION:贵阳龙洞堡
 BEGIN:VALARM
@@ -3760,7 +3760,7 @@ UID:ba7485ecabb25c7ff40c9588cd71d8ac@crew-calendar
 SUMMARY:✈️ 9C7595 扬州泰州→珠海金湾
 DTSTART;TZID=Asia/Shanghai:20261230T140000
 DTEND;TZID=Asia/Shanghai:20261230T170000
-DESCRIPTION:12月30日 周三\n类型：航班\n航班：9C7595\n航线：扬州泰州 → 珠海金湾\n地点：扬州泰州\n签到：12:20｜扬州泰州\n任务：14:00 - 17:00\n机型：A320｜注册号：B6667\n\n人员名单：\n• 郑平\n• 程思航\n• 段洋硕\n• 傅剑飞(B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月30日 周三\n类型：航班\n航班：9C7595\n航线：扬州泰州 → 珠海金湾\n地点：扬州泰州\n签到：12:20｜扬州泰州\n任务：14:00 - 17:00\n机型：A320｜注册号：B6667\n\n人员名单：\n• 郑平\n• 程思航\n• 段洋硕\n• 傅剑飞(B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:40d2e8e4d1ec7107a6fc57b1adbc2245
 LOCATION:扬州泰州
 BEGIN:VALARM
@@ -3774,7 +3774,7 @@ UID:4c7959c8cc034cb2a5fb00637ca31f6b@crew-calendar
 SUMMARY:✈️ 9C7596 珠海金湾→扬州泰州
 DTSTART;TZID=Asia/Shanghai:20261230T180000
 DTEND;TZID=Asia/Shanghai:20261230T202500
-DESCRIPTION:12月30日 周三\n类型：航班\n航班：9C7596\n航线：珠海金湾 → 扬州泰州\n地点：珠海金湾\n签到：16:25｜珠海金湾\n任务：18:00 - 20:25\n机型：A320｜注册号：B6667\n\n人员名单：\n• 郑平\n• 程思航\n• 段洋硕\n• 傅剑飞(B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月30日 周三\n类型：航班\n航班：9C7596\n航线：珠海金湾 → 扬州泰州\n地点：珠海金湾\n签到：16:25｜珠海金湾\n任务：18:00 - 20:25\n机型：A320｜注册号：B6667\n\n人员名单：\n• 郑平\n• 程思航\n• 段洋硕\n• 傅剑飞(B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:b75b474f969adf5cbe63294e0cbe3364
 LOCATION:珠海金湾
 BEGIN:VALARM
@@ -3788,7 +3788,7 @@ UID:5eeb109e5efafd313d8585876a2b8fe5@crew-calendar
 SUMMARY:✈️ 9C8969 扬州泰州→贵阳龙洞堡
 DTSTART;TZID=Asia/Shanghai:20261231T161500
 DTEND;TZID=Asia/Shanghai:20261231T190500
-DESCRIPTION:12月31日 周四\n类型：航班\n航班：9C8969\n航线：扬州泰州 → 贵阳龙洞堡\n地点：扬州泰州\n签到：14:35｜扬州泰州\n任务：16:15 - 19:05\n机型：A320｜注册号：B308V\n\n人员名单：\n• 郑平\n• 袁知一\n• 段洋硕\n• 许飞(P\,B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月31日 周四\n类型：航班\n航班：9C8969\n航线：扬州泰州 → 贵阳龙洞堡\n地点：扬州泰州\n签到：14:35｜扬州泰州\n任务：16:15 - 19:05\n机型：A320｜注册号：B308V\n\n人员名单：\n• 郑平\n• 袁知一\n• 段洋硕\n• 许飞(P\,B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:247a265401473c3e30018029f3a824d3
 LOCATION:扬州泰州
 BEGIN:VALARM
@@ -3802,7 +3802,7 @@ UID:f048ce7ad0ee4b720e8021784ea60273@crew-calendar
 SUMMARY:✈️ 9C8886 贵阳龙洞堡→上海虹桥
 DTSTART;TZID=Asia/Shanghai:20261231T203000
 DTEND;TZID=Asia/Shanghai:20261231T230000
-DESCRIPTION:12月31日 周四\n类型：航班\n航班：9C8886\n航线：贵阳龙洞堡 → 上海虹桥\n地点：贵阳龙洞堡\n签到：18:50｜贵阳龙洞堡\n任务：20:30 - 23:00\n机型：A320｜注册号：B308V\n\n人员名单：\n• 郑平\n• 袁知一\n• 段洋硕\n• 许飞(P\,B)\n\n版本：2026-12-29 16:07
+DESCRIPTION:12月31日 周四\n类型：航班\n航班：9C8886\n航线：贵阳龙洞堡 → 上海虹桥\n地点：贵阳龙洞堡\n签到：18:50｜贵阳龙洞堡\n任务：20:30 - 23:00\n机型：A320｜注册号：B308V\n\n人员名单：\n• 郑平\n• 袁知一\n• 段洋硕\n• 许飞(P\,B)\n\n版本：2026-12-29 23:46
 X-CONTENT-SIGNATURE:9a3932021745b1c03e474b8f422e56d7
 LOCATION:贵阳龙洞堡
 BEGIN:VALARM
