@@ -1,0 +1,34 @@
+# Validation branch only. Not part of the deployable candidate.
+name: Cloud isolated calendar check
+on:
+  push:
+    branches: ['phase08/hosted-calendar-entry-e426c48']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.created && github.run_attempt == 1 && github.repository == 'leochai0202/crew-calendar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      TZ: Asia/Shanghai
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            crew_agents
+            config
+            tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --disable-pip-version-check -r requirements.txt pytest
+      - run: python -m playwright install chromium
+      - name: Check isolated staging and authentication safeguards
+        run: python -B -m pytest tests/test_cloud_calendar.py tests/test_password_email_auth.py --tb=no
+      - name: Replay latest seven feeds without publication
+        run: python -B cloud_calendar.py
+      - name: Verify normal company entry without credentials or OTP
+        run: python -B cloud_entry_check.py
