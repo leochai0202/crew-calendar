@@ -119,7 +119,7 @@ def build(root: Path, destination: Path | None):
             shutil.copyfile(root / name, work / name)
         before = {name: inventory(work / name, {}, today=today) for name in FEEDS[:-1]}
         if live:
-            output = run_child(work, "crew_calendar_email_entry.py", login=True)
+            output = run_child(work, "phase09_dialog.py", login=True)
             count = task_count(output)
             print(f"ROSTER_TASKS={count}")
             run_child(work, "clean_ics_people.py")
