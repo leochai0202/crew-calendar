@@ -1,0 +1,66 @@
+# Disposable validation only; never install on main.
+name: Phase08 single read-only check
+on:
+  push:
+    branches: ['phase08/single-readonly-e426c48-1230']
+permissions:
+  contents: read
+concurrency:
+  group: crew-calendar
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  check:
+    if: >-
+      github.repository == 'leochai0202/crew-calendar' &&
+      github.actor == 'leochai0202' &&
+      github.event.created && !github.event.deleted && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    env:
+      TZ: Asia/Shanghai
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8d155ddbf1d3b00731b9bc70375021bd40e41f0c
+          persist-credentials: false
+          sparse-checkout: |
+            config
+            crew_agents
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Prepare the previously checked runtime
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "8d155ddbf1d3b00731b9bc70375021bd40e41f0c"
+          test "${RUNNER_DEBUG:-0}" != 1
+          python -m pip install --disable-pip-version-check --only-binary=:all: --no-cache-dir -r requirements.txt \
+            playwright==1.66.1 pypdf==7.4.2 pytesseract==0.3.13 pillow==13.0.0 \
+            ics==0.7.3 requests==2.34.2 tzdata==2026.6 google-auth==2.63.7
+          python -m playwright install chromium
+      - name: Single isolated read; no publication
+        env:
+          CREW_USERNAME: ${{ secrets.CREW_USERNAME }}
+          CREW_PASSWORD: ${{ secrets.CREW_PASSWORD }}
+          IMAP_EMAIL: ${{ secrets.IMAP_EMAIL }}
+          IMAP_AUTH_CODE: ${{ secrets.IMAP_AUTH_CODE }}
+        run: |
+          set -eu
+          umask 077
+          ulimit -c 0
+          python -B - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import subprocess, sys, re
+          with TemporaryDirectory() as root:
+              p = subprocess.run([sys.executable, "-B", "cloud_calendar.py", "--stage", str(Path(root) / "isolated")],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
+              for row in p.stdout.splitlines():
+                  if re.fullmatch(r"(?:AUTH_STATUS|EMAIL_RESTRICTION_EVIDENCE|EMAIL_LOGIN_FAILURE_REASON)=[A-Z_]+|EMAIL_OTP_REQUEST_ACCEPTED=(?:true|false)|(?:EMAIL_OTP_REQUESTS|EMAIL_IMAP_READS)=[01]|ROSTER_TASKS=\d{1,4}|CLOUD_STAGE=READY|CLOUD_STOP=[A-Za-z_]+(?: exit=-?\d{1,3})?|(?:crew_schedule|flight|ferry|other|positioning|training|flighty)\.ics events=\d{1,5}", row):
+                      print(row)
+          print("TEMP_STAGE_REMOVED=true")
+          sys.exit(p.returncode)
+          PY
