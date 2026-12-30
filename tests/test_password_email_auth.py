@@ -410,6 +410,37 @@ def test_production_email_only_once_and_no_local_day_lock(monkeypatch, tmp_path,
     output = capsys.readouterr().out
     assert "EMAIL_LOGIN_FAILURE_REASON=" + reason in output
     assert "private-message" not in output
+    if result == "challenge":
+        assert "EMAIL_RESTRICTION_EVIDENCE=VISIBLE_DIALOG" in output
+    else:
+        assert "EMAIL_RESTRICTION_EVIDENCE=" not in output
+
+
+def test_unauthenticated_cloud_check_never_fills_or_sends(monkeypatch):
+    from cloud_entry_check import inspect_entry
+
+    page = Page()
+    assert inspect_entry(page) == "EMAIL_FORM_VISIBLE"
+    assert "send" not in page.events and "submit" not in page.events
+    assert not page.form.username.value and not page.form.password.value
+    assert page.form.request.clicks == page.form.submit.clicks == 0
+    page.result = "challenge"
+    assert inspect_entry(page) == "ADDITIONAL_VERIFICATION_REQUIRED"
+    assert page.form.request.clicks == page.form.submit.clicks == 0
+    page.url = "https://example.org/login"
+    assert inspect_entry(page) == "UNEXPECTED_ORIGIN"
+
+
+def test_explicit_security_prompt_is_not_just_a_dialog(capsys):
+    page = Page()
+    message = Element()
+    message.text = "需要安全验证 private-message"
+    original = page.locator
+    page.locator = lambda selector: Collection(message) if selector == "#err1" else original(selector)
+    assert email_auth._visible_restriction(page) == "ADDITIONAL_VERIFICATION_REQUIRED"
+    output = capsys.readouterr().out
+    assert "EMAIL_RESTRICTION_EVIDENCE=EXPLICIT_MESSAGE" in output
+    assert "private-message" not in output
 
 
 @pytest.mark.parametrize("condition", ["challenge", "limit"])

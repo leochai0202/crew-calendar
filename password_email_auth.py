@@ -110,6 +110,7 @@ def _visible_restriction(page: Any) -> str:
     # Only report fixed categories. CAS messages may include personal data.
     for frame in getattr(page, "frames", None) or [page]:
         if _visible(frame.locator("#shu-mei-outer, .ajc-dialog")):
+            print("EMAIL_RESTRICTION_EVIDENCE=VISIBLE_DIALOG")
             return "ADDITIONAL_VERIFICATION_REQUIRED"
     errors = page.locator("#err1")
     for i in range(errors.count()):
@@ -120,6 +121,7 @@ def _visible_restriction(page: Any) -> str:
         if re.search(r"频繁|次数上限|超过限制|too many requests", message, re.I):
             return "EMAIL_SERVER_RATE_LIMIT"
         if re.search(r"人机验证|安全验证|滑块验证", message):
+            print("EMAIL_RESTRICTION_EVIDENCE=EXPLICIT_MESSAGE")
             return "ADDITIONAL_VERIFICATION_REQUIRED"
         if "发送验证码失败" in message:
             return "EMAIL_SEND_FAILED"

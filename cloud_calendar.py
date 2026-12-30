@@ -41,6 +41,29 @@ def child_env(source, *, login):
     return env
 
 
+def report_auth(output: str) -> None:
+    """Forward only known categorical evidence, never arbitrary scraper lines."""
+    from crew_auth_session import AuthStatus
+
+    allowed = {
+        "AUTH_STATUS": {s.value for s in AuthStatus},
+        "EMAIL_RESTRICTION_EVIDENCE": {"VISIBLE_DIALOG", "EXPLICIT_MESSAGE"},
+        "EMAIL_OTP_REQUESTS": {"0", "1"},
+        "EMAIL_IMAP_READS": {"0", "1"},
+        "EMAIL_OTP_REQUEST_ACCEPTED": {"true", "false"},
+        "EMAIL_LOGIN_FAILURE_REASON": {
+            "ADDITIONAL_VERIFICATION_REQUIRED", "EMAIL_SERVER_RATE_LIMIT",
+            "EMAIL_SERVER_REJECTED", "EMAIL_SEND_FAILED", "EMAIL_COUNTDOWN_NOT_CONFIRMED",
+            "EMAIL_LOGIN_PAGE_NOT_READY", "EMAIL_LOGIN_ELEMENT_UNRESOLVED",
+            "EMAIL_LOGIN_NOT_AUTHENTICATED", "EMAIL_LOGIN_SAFE_FAILURE",
+        },
+    }
+    for line in output.splitlines():
+        name, _, value = line.partition("=")
+        if value in allowed.get(name, ()):
+            print(f"{name}={value}")
+
+
 def run_child(work, script, *, login=False):
     # Never forward third-party messages, page contents or roster text to Actions.
     result = subprocess.run(
@@ -49,6 +72,8 @@ def run_child(work, script, *, login=False):
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=720,
         encoding="utf8", errors="replace",
     )
+    if login:
+        report_auth(result.stdout)
     if result.returncode:
         raise StageError("SCRAPER" if login else "CLEAN", result.returncode)
     return result.stdout

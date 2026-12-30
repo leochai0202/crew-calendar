@@ -44,6 +44,21 @@ def test_no_retry_or_candidate_on_failed_login(code, tmp_path, monkeypatch, caps
     assert "example-only" not in str(capsys.readouterr())
 
 
+def test_failure_summary_does_not_forward_untrusted_auth_text(capsys):
+    import cloud_calendar as cloud
+
+    cloud.report_auth("EMAIL_RESTRICTION_EVIDENCE=VISIBLE_DIALOG\n"
+                      "EMAIL_OTP_REQUESTS=1\nEMAIL_IMAP_READS=0\n"
+                      "AUTH_STATUS=ADDITIONAL_VERIFICATION_REQUIRED\n"
+                      "EMAIL_RESTRICTION_EVIDENCE=private\n"
+                      "AUTH_STATUS=private\nEMAIL_OTP_REQUESTS=123456\n"
+                      "EMAIL_LOGIN_FAILURE_REASON=private\n")
+    assert capsys.readouterr().out.splitlines() == [
+        "EMAIL_RESTRICTION_EVIDENCE=VISIBLE_DIALOG", "EMAIL_OTP_REQUESTS=1",
+        "EMAIL_IMAP_READS=0", "AUTH_STATUS=ADDITIONAL_VERIFICATION_REQUIRED",
+    ]
+
+
 def test_reject_empty_run_with_old_files():
     import cloud_calendar as cloud
 
