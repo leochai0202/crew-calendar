@@ -4353,7 +4353,7 @@ UID:db8dcd01815e6660f8fa911923ada8c6@crew-calendar
 SUMMARY:📍 9C7091X 上海浦东→石家庄正定
 DTSTART;TZID=Asia/Shanghai:20270103T142500
 DTEND;TZID=Asia/Shanghai:20270103T165000
-DESCRIPTION:01月03日 周日\n类型：置位\n航班：9C7091X\n航线：上海浦东 → 石家庄正定\n地点：上海浦东\n签到：12:35｜上海浦东\n任务：14:25 - 16:50\n机型：A320｜注册号：B326R\n\n人员名单：\n• 郭增涛(T2\,R)\n• 祝晓彤(R)\n• 徐晓龙(R)\n• 陈晶晶(B)\n• 张亦苏\n• 王逸民\n• 刘树迁\n• 曾辉\n• 段洋硕\n• 崔津赫\n• 周金尧\n\n版本：2027-01-01 04:37
+DESCRIPTION:01月03日 周日\n类型：置位\n航班：9C7091X\n航线：上海浦东 → 石家庄正定\n地点：上海浦东\n签到：12:35｜上海浦东\n任务：14:25 - 16:50\n机型：A320｜注册号：B326R\n\n人员名单：\n• 郭增涛(T2\,R)\n• 祝晓彤(R)\n• 徐晓龙(R)\n• 陈晶晶(B)\n• 张亦苏\n• 王逸民\n• 刘树迁\n• 曾辉\n• 段洋硕\n• 崔津赫\n• 周金尧\n\n版本：2027-01-01 16:03
 X-CONTENT-SIGNATURE:fc887bb8aca29206279a317aa47b6b6d
 LOCATION:上海浦东
 BEGIN:VALARM
@@ -4367,7 +4367,7 @@ UID:a6328049bd7a91ef2d4258b01bd26502@crew-calendar
 SUMMARY:✈️ 9C6511 石家庄正定→北海福成
 DTSTART;TZID=Asia/Shanghai:20270104T084000
 DTEND;TZID=Asia/Shanghai:20270104T121500
-DESCRIPTION:01月04日 周一\n类型：航班\n航班：9C6511\n航线：石家庄正定 → 北海福成\n地点：石家庄正定\n签到：07:00｜石家庄正定\n任务：08:40 - 12:15\n机型：A320｜注册号：B8646\n\n人员名单：\n• 高三子(R)\n• 袁海通(R)\n• 段洋硕\n• 左宁(B)\n\n版本：2027-01-01 04:37
+DESCRIPTION:01月04日 周一\n类型：航班\n航班：9C6511\n航线：石家庄正定 → 北海福成\n地点：石家庄正定\n签到：07:00｜石家庄正定\n任务：08:40 - 12:15\n机型：A320｜注册号：B8646\n\n人员名单：\n• 高三子(R)\n• 袁海通(R)\n• 段洋硕\n• 左宁(B)\n\n版本：2027-01-01 16:03
 X-CONTENT-SIGNATURE:333a0f8ca73363ae40fc3962d0c789eb
 LOCATION:石家庄正定
 BEGIN:VALARM
@@ -4381,7 +4381,7 @@ UID:c80ade76bbcc349a83b8055b0a140d52@crew-calendar
 SUMMARY:✈️ 9C6512 北海福成→石家庄正定
 DTSTART;TZID=Asia/Shanghai:20270104T130000
 DTEND;TZID=Asia/Shanghai:20270104T160500
-DESCRIPTION:01月04日 周一\n类型：航班\n航班：9C6512\n航线：北海福成 → 石家庄正定\n地点：北海福成\n签到：11:25｜北海福成\n任务：13:00 - 16:05\n机型：A320｜注册号：B8646\n\n人员名单：\n• 高三子(R)\n• 袁海通(R)\n• 段洋硕\n• 左宁(B)\n\n版本：2027-01-01 04:37
+DESCRIPTION:01月04日 周一\n类型：航班\n航班：9C6512\n航线：北海福成 → 石家庄正定\n地点：北海福成\n签到：11:25｜北海福成\n任务：13:00 - 16:05\n机型：A320｜注册号：B8646\n\n人员名单：\n• 高三子(R)\n• 袁海通(R)\n• 段洋硕\n• 左宁(B)\n\n版本：2027-01-01 16:03
 X-CONTENT-SIGNATURE:12e59df7f8089cfaba41c16b05c8849d
 LOCATION:北海福成
 BEGIN:VALARM
@@ -4395,7 +4395,7 @@ UID:877678095eb43ca9b2a6306096180e0d@crew-calendar
 SUMMARY:✈️ 9C8603 石家庄正定→绵阳南郊
 DTSTART;TZID=Asia/Shanghai:20270105T071000
 DTEND;TZID=Asia/Shanghai:20270105T093500
-DESCRIPTION:01月05日 周二\n类型：航班\n航班：9C8603\n航线：石家庄正定 → 绵阳南郊\n地点：石家庄正定\n签到：05:30｜石家庄正定\n任务：07:10 - 09:35\n机型：A320｜注册号：B6645\n\n人员名单：\n• 张建立\n• 段洋硕\n• 施家春\n• 马永清(B)\n\n版本：2027-01-01 04:37
+DESCRIPTION:01月05日 周二\n类型：航班\n航班：9C8603\n航线：石家庄正定 → 绵阳南郊\n地点：石家庄正定\n签到：05:30｜石家庄正定\n任务：07:10 - 09:35\n机型：A320｜注册号：B6645\n\n人员名单：\n• 张建立\n• 段洋硕\n• 施家春\n• 马永清(B)\n\n版本：2027-01-01 16:03
 X-CONTENT-SIGNATURE:a29196a4a6877a56882eda6f454d9c7d
 LOCATION:石家庄正定
 BEGIN:VALARM
@@ -4409,7 +4409,7 @@ UID:8a5657185209bac6f7dc3acedd50e505@crew-calendar
 SUMMARY:✈️ 9C8604 绵阳南郊→石家庄正定
 DTSTART;TZID=Asia/Shanghai:20270105T102000
 DTEND;TZID=Asia/Shanghai:20270105T123500
-DESCRIPTION:01月05日 周二\n类型：航班\n航班：9C8604\n航线：绵阳南郊 → 石家庄正定\n地点：绵阳南郊\n签到：08:45｜绵阳南郊\n任务：10:20 - 12:35\n机型：A320｜注册号：B6645\n\n人员名单：\n• 张建立\n• 段洋硕\n• 施家春\n• 马永清(B)\n\n版本：2027-01-01 04:37
+DESCRIPTION:01月05日 周二\n类型：航班\n航班：9C8604\n航线：绵阳南郊 → 石家庄正定\n地点：绵阳南郊\n签到：08:45｜绵阳南郊\n任务：10:20 - 12:35\n机型：A320｜注册号：B6645\n\n人员名单：\n• 张建立\n• 段洋硕\n• 施家春\n• 马永清(B)\n\n版本：2027-01-01 16:03
 X-CONTENT-SIGNATURE:3e49e1ced2750bb9bbca005df3b30a55
 LOCATION:绵阳南郊
 BEGIN:VALARM
